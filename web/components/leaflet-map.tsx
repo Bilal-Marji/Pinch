@@ -2,7 +2,7 @@
 
 import "leaflet/dist/leaflet.css";
 import L from "leaflet";
-import { AttributionControl, CircleMarker, MapContainer, Marker, Polyline, TileLayer, useMap } from "react-leaflet";
+import { AttributionControl, CircleMarker, MapContainer, Marker, Polyline, TileLayer, Tooltip, useMap } from "react-leaflet";
 import { useEffect } from "react";
 import type { CatchBasin } from "@/lib/types";
 
@@ -11,7 +11,7 @@ type Point = { lat: number; lng: number };
 // Catch basin: a creek-blue square (DESIGN.md, Screens > Map).
 const basinIcon = L.divIcon({
   className: "",
-  html: '<span style="display:block;width:16px;height:16px;background:linear-gradient(#2F77A8,#1E5F8C);border:2px solid #fff;border-radius:3px;box-shadow:0 2px 8px rgb(31 35 40 / 0.18)"></span>',
+  html: '<span style="display:block;width:16px;height:16px;background:#0071E3;border:2px solid #fff;border-radius:3px;box-shadow:0 2px 8px rgb(31 35 40 / 0.18)"></span>',
   iconSize: [16, 16],
   iconAnchor: [8, 8],
 });
@@ -41,15 +41,25 @@ export default function LeafletMap({ you, basin }: { you: Point; basin: CatchBas
       {basin && (
         <Polyline
           positions={[you, basin]}
-          pathOptions={{ color: "#1E5F8C", weight: 2.5, dashArray: "5 6", lineCap: "round" }}
+          pathOptions={{ color: "#0071E3", weight: 2.5, dashArray: "5 6", lineCap: "round" }}
         />
       )}
       <CircleMarker
         center={you}
         radius={9}
-        pathOptions={{ color: "#FFFFFF", weight: 3, fillColor: "#1F2328", fillOpacity: 1 }}
-      />
-      {basin && <Marker position={basin} icon={basinIcon} keyboard={false} />}
+        pathOptions={{ color: "#FFFFFF", weight: 3, fillColor: "#16222E", fillOpacity: 1 }}
+      >
+        <Tooltip permanent direction="left" offset={[-10, 0]} className="map-label">
+          You
+        </Tooltip>
+      </CircleMarker>
+      {basin && (
+        <Marker position={basin} icon={basinIcon} keyboard={false}>
+          <Tooltip permanent direction="right" offset={[10, 0]} className="map-label">
+            Storm drain
+          </Tooltip>
+        </Marker>
+      )}
       <FitBoth you={you} basin={basin} />
     </MapContainer>
   );

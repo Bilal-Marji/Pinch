@@ -1,12 +1,29 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { Camera, Check, Crosshair, ScanSearch, Sun } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { PRIMARY_BUTTON, SECONDARY_BUTTON, Screen, TYPE } from "./screen";
 import { CornerEditor, defaultCorners } from "./corner-editor";
 import { clearCapturedPhoto, setCapturedPhoto, type Corners } from "./photo-store";
+import { PhotoGuide } from "./photo-guide";
+import { loadSmall, quickCheck, type QuickCheck, type SmallImage } from "./salt-check";
+
+const TIPS = [
+  { icon: Crosshair, text: "Lay the square flat on the salted pavement." },
+  { icon: Camera, text: "Hold the phone flat, right above it, so the square fills most of the screen." },
+  { icon: Sun, text: "Works on bare, dry, dark pavement only." },
+];
+
+// Scanner status chip (on top of the photo).
+const CHIP = {
+  idle: { icon: ScanSearch, tone: "text-white", title: "Looking for salt…", hint: "Drag or tap the circles onto the corners" },
+  salt: { icon: Check, tone: "text-[#7CE0A3]", title: "Salt in the square", hint: "Line the circles up with the corners" },
+  no_salt: { icon: ScanSearch, tone: "text-amber", title: "No salt in the square yet", hint: "Aim the square at the salt" },
+  misaligned: { icon: Crosshair, tone: "text-white", title: "Put each circle on a corner", hint: "Drag them, or tap one then tap the corner" },
+} as const;
 
 type Loaded = { file: File; url: string; width: number; height: number };
 
@@ -19,6 +36,25 @@ export function PhotoScreen() {
   const [photo, setPhoto] = useState<Loaded | null>(null);
   const [corners, setCorners] = useState<Corners | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [small, setSmall] = useState<SmallImage | null>(null);
+  const [check, setCheck] = useState<QuickCheck | "idle">("idle");
+
+  // Draw a small copy of the photo once, for the live salt check.
+  useEffect(() => {
+    if (!photo) return;
+    let off = false;
+    loadSmall(photo.url, photo.width, photo.height).then((img) => !off && setSmall(img)).catch(() => {});
+    return () => {
+      off = true;
+    };
+  }, [photo]);
+
+  // Re-check shortly after the corners stop moving.
+  useEffect(() => {
+    if (!small || !corners) return;
+    const t = setTimeout(() => setCheck(quickCheck(small, corners)), 120);
+    return () => clearTimeout(t);
+  }, [small, corners]);
 
   function onFile(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
@@ -34,6 +70,8 @@ export function PhotoScreen() {
       // naturalWidth/Height include the photo's rotation, matching what is shown.
       const loaded = { file, url, width: img.naturalWidth, height: img.naturalHeight };
       setError(null);
+      setSmall(null);
+      setCheck("idle");
       setPhoto(loaded);
       setCorners(defaultCorners(loaded.width, loaded.height));
     };
@@ -89,15 +127,20 @@ export function PhotoScreen() {
         }
       >
         {inputs}
-        <div className="flex flex-col gap-3">
-          <h1 className={TYPE.title}>Take a photo</h1>
-          <p className={TYPE.body}>
-            Put the reference square flat on the salted pavement. Stand over it
-            and get the whole square in the frame.
-          </p>
-        </div>
+        <h1 className={TYPE.title}>Take a photo</h1>
+        <section aria-label="How to take the photo" className="surface flex flex-col gap-3 p-3 pb-4">
+          <PhotoGuide />
+          <ul className="flex flex-col gap-2.5 px-1.5">
+            {TIPS.map(({ icon: Icon, text }) => (
+              <li key={text} className={cn(TYPE.body, "flex items-start gap-3")}>
+                <Icon className="mt-[3px] size-5 shrink-0 text-link" aria-hidden />
+                {text}
+              </li>
+            ))}
+          </ul>
+        </section>
         {error && (
-          <p role="alert" className={cn(TYPE.body, "font-bold text-destructive")}>
+          <p role="alert" className={cn(TYPE.body, "text-destructive")}>
             {error}
           </p>
         )}
@@ -105,9 +148,11 @@ export function PhotoScreen() {
     );
   }
 
+  const chip = CHIP[check];
   return (
     <Screen
       dark
+      back="/"
       step={{ n: 1, label: "Photo" }}
       actions={
         <>
@@ -121,18 +166,26 @@ export function PhotoScreen() {
       }
     >
       {inputs}
-      <div className="flex flex-col gap-1.5">
-        <h1 className="text-xl leading-7 font-bold">Move each circle onto a corner of the square.</h1>
-        <p className="text-base leading-[22px] text-white/75">
-          Drag it, or tap a circle and then tap the corner.
-        </p>
-      </div>
+      <h1 className="sr-only">Mark the square: move each circle onto a corner of the square</h1>
       <CornerEditor
         src={photo.url}
         width={photo.width}
         height={photo.height}
         corners={corners}
         onChange={setCorners}
+        overlay={
+          <div
+            role="status"
+            aria-live="polite"
+            className="glass-dark pointer-events-none absolute top-3 left-1/2 flex max-w-[calc(100%-24px)] -translate-x-1/2 items-center gap-2.5 rounded-[14px] px-3.5 py-2"
+          >
+            <chip.icon className={cn("size-[18px] shrink-0", chip.tone)} aria-hidden />
+            <span className="flex flex-col">
+              <span className="text-[15px] leading-5">{chip.title}</span>
+              <span className="text-[13px] leading-[18px] text-white/70">{chip.hint}</span>
+            </span>
+          </div>
+        }
       />
     </Screen>
   );

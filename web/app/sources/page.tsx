@@ -43,7 +43,7 @@ const SOURCES: { fact: string; source: string; href: string }[] = [
     href: "https://maps.oakville.ca/oakgis/rest/services",
   },
   {
-    fact: "Map tiles.",
+    fact: "The street map on the Map screen.",
     source: "© OpenStreetMap contributors",
     href: "https://www.openstreetmap.org/copyright",
   },
@@ -62,7 +62,7 @@ export default function SourcesPage() {
         {SOURCES.map((s) => (
           <li key={s.fact} className="flex flex-col gap-1 py-3.5">
             <p className="text-base leading-[22px]">{s.fact}</p>
-            <a href={s.href} target="_blank" rel="noreferrer" className={cn(TYPE.caption, "text-primary underline underline-offset-2")}>
+            <a href={s.href} target="_blank" rel="noreferrer" className={cn(TYPE.caption, "text-link underline underline-offset-2")}>
               {s.source}
             </a>
           </li>

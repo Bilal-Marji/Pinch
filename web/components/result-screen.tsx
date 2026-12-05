@@ -1,17 +1,16 @@
 "use client";
 
 import Link from "next/link";
-import { useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
-import { buttonVariants } from "@/components/ui/button";
-import { Skeleton } from "@/components/ui/skeleton";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import type { CheckRequest, CheckResponse, Verdict } from "@/lib/types";
 import { RATE_SOURCE, reductionPctFor, verdictFor } from "@/lib/verdict";
 import { CountUp } from "./count-up";
 import { DEMO, measurePhoto, type SaltMeasurement } from "./measure";
-import { getCapturedPhoto } from "./photo-store";
+import { clearCapturedPhoto, getCapturedPhoto } from "./photo-store";
 import { RateBar } from "./rate-bar";
 import { reducePhoto } from "./reduce-photo";
 import { PRIMARY_BUTTON, SECONDARY_BUTTON, Screen, TYPE } from "./screen";
@@ -38,6 +37,7 @@ function demoMessage(m: SaltMeasurement) {
 // Screen 3: Result (DESIGN.md, Screens).
 export function ResultScreen() {
   const params = useSearchParams();
+  const router = useRouter();
   const demo = params.get("demo");
   const [state, setState] = useState<State>({ kind: "measuring" });
   const [photoTaken, setPhotoTaken] = useState(true);
@@ -95,18 +95,31 @@ export function ResultScreen() {
     };
   }, [demo]);
 
+  // Retake always starts from a fresh photo, never the one that failed.
+  const freshPhoto = () => {
+    clearCapturedPhoto();
+    router.push("/photo");
+  };
   const retake = (
-    <Link href="/photo" className={cn(buttonVariants(), PRIMARY_BUTTON)}>
+    <Button className={PRIMARY_BUTTON} onClick={freshPhoto}>
       Retake photo
-    </Link>
+    </Button>
   );
 
   if (state.kind === "measuring") {
     return (
       <Screen step={{ n: 2, label: "Result" }}>
-        <p className={TYPE.body} role="status">
-          Measuring the salt in the square…
-        </p>
+        <div className="flex flex-col gap-5" role="status" aria-label="Measuring the salt in the square">
+          <div className="shimmer h-[96px] w-[180px] rounded-[18px]" />
+          <div className="shimmer h-10 w-[130px] rounded-[12px]" />
+          <div className="surface flex flex-col gap-3 p-5">
+            <div className="shimmer h-3 w-full rounded-full" />
+            <div className="shimmer h-4 w-2/3 rounded-full" />
+            <div className="shimmer h-5 w-full rounded-full" />
+            <div className="shimmer h-5 w-4/5 rounded-full" />
+          </div>
+          <p className={cn(TYPE.body, "text-muted-foreground")}>Measuring the salt in the square…</p>
+        </div>
       </Screen>
     );
   }
@@ -135,8 +148,8 @@ export function ResultScreen() {
   if (state.kind === "unusable") {
     return (
       <Screen back="/photo" step={{ n: 2, label: "Result" }} actions={retake}>
-        <Alert className="surface border-2 border-destructive!">
-          <AlertTitle className={TYPE.label}>We can&apos;t use this photo</AlertTitle>
+        <Alert className="surface border-destructive/60!">
+          <AlertTitle className={cn(TYPE.label, "font-bold")}>We can&apos;t use this photo</AlertTitle>
           <AlertDescription className={TYPE.body}>{state.problem}</AlertDescription>
         </Alert>
       </Screen>
@@ -154,9 +167,9 @@ export function ResultScreen() {
           <Link href="/map" className={cn(buttonVariants(), PRIMARY_BUTTON)}>
             See where it goes
           </Link>
-          <Link href="/photo" className={cn(buttonVariants({ variant: "link" }), SECONDARY_BUTTON)}>
+          <Button variant="link" className={SECONDARY_BUTTON} onClick={freshPhoto}>
             Check again
-          </Link>
+          </Button>
         </>
       }
     >
@@ -166,7 +179,7 @@ export function ResultScreen() {
         </h1>
         <p className="flex items-baseline gap-2.5" aria-hidden>
           <CountUp to={m.gramsPerM2} className={TYPE.figure} />
-          <span className={cn(TYPE.heading, "text-muted-foreground")}>g per m²</span>
+          <span className="text-[22px] leading-7 text-muted-foreground">g per m²</span>
         </p>
         {hasRange && (
           <p className={cn(TYPE.caption, "text-muted-foreground")}>
@@ -181,7 +194,7 @@ export function ResultScreen() {
 
       <VerdictBadge
         verdict={verdict}
-        className="animate-in fade-in self-start delay-[850ms] duration-150 fill-mode-both motion-reduce:animate-none"
+        className="animate-in fade-in self-start duration-300 motion-reduce:animate-none"
       />
 
       <section aria-label="What this means" className="surface flex flex-col gap-3 p-5">
@@ -198,8 +211,8 @@ export function ResultScreen() {
           </p>
         ) : (
           <div className="flex flex-col gap-2" aria-label="Checking the photo">
-            <Skeleton className="h-5 w-full" />
-            <Skeleton className="h-5 w-4/5" />
+            <div className="shimmer h-5 w-full rounded-full" />
+            <div className="shimmer h-5 w-4/5 rounded-full" />
           </div>
         )}
         {m.notes && m.notes.length > 0 && (
@@ -213,10 +226,10 @@ export function ResultScreen() {
 
       <p className={cn(TYPE.caption, "text-muted-foreground")}>
         Source:{" "}
-        <a href={RATE_SOURCE} target="_blank" rel="noreferrer" className="text-primary underline underline-offset-2">
+        <a href={RATE_SOURCE} target="_blank" rel="noreferrer" className="text-link underline underline-offset-2">
           LSRCA, Friction and Parking Lots (2020)
         </a>
-        . <Link href="/sources" className="text-primary underline underline-offset-2">All sources</Link>
+        . <Link href="/sources" className="text-link underline underline-offset-2">All sources</Link>
       </p>
     </Screen>
   );

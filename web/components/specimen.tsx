@@ -2,9 +2,12 @@
 // pavement with salt grains, and the four corner handles. Drawn, not a photo.
 
 // Fixed pseudo-random grains so the server and browser draw the same picture.
+// Rounded so the server and browser print identical numbers (Math.sin can differ in the last digits).
+const round = (n: number) => Math.round(n * 100) / 100;
+
 const GRAINS = Array.from({ length: 70 }, (_, i) => {
   const r = (n: number) => ((Math.sin(i * 12.9898 + n * 78.233) * 43758.5453) % 1 + 1) % 1;
-  return { x: 128 + r(1) * 94, y: 18 + r(2) * 94, s: 1.5 + r(3) * 1.5 };
+  return { x: round(128 + r(1) * 94), y: round(18 + r(2) * 94), s: round(1.5 + r(3) * 1.5) };
 });
 
 export function Specimen() {
@@ -16,8 +19,8 @@ export function Specimen() {
   ];
   return (
     <svg
-      viewBox="0 0 352 132"
-      className="h-auto w-full rounded-[4px]"
+      viewBox="0 0 352 132" preserveAspectRatio="xMidYMid slice"
+      className="h-[190px] w-full rounded-[12px]"
       role="img"
       aria-label="A square frame on dark salted pavement, with a circle on each corner"
     >

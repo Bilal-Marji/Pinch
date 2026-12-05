@@ -27,13 +27,15 @@ type Props = {
   height: number;
   corners: Corners;
   onChange: (corners: Corners) => void;
+  /** Drawn on top of the photo, e.g. the scanner status chip. */
+  overlay?: React.ReactNode;
 };
 
 /**
  * Shows the photo with four draggable corner handles. Corners are kept in the
  * photo's own pixels, so the estimator gets the same numbers at any screen size.
  */
-export function CornerEditor({ src, width, height, corners, onChange }: Props) {
+export function CornerEditor({ src, width, height, corners, onChange, overlay }: Props) {
   const boxRef = useRef<HTMLDivElement>(null);
   const [scale, setScale] = useState(0); // displayed px per photo px
   const [dragging, setDragging] = useState<number | null>(null);
@@ -105,7 +107,7 @@ export function CornerEditor({ src, width, height, corners, onChange }: Props) {
       style={{
         aspectRatio: `${width} / ${height}`,
         // Keep tall photos short enough that the button below stays on screen.
-        width: `min(100%, calc((100dvh - 260px) * ${width / height}))`,
+        width: `min(100%, calc((100dvh - 240px) * ${width / height}))`,
       }}
     >
       {/* eslint-disable-next-line @next/next/no-img-element -- local object URL, not a remote image */}
@@ -113,7 +115,7 @@ export function CornerEditor({ src, width, height, corners, onChange }: Props) {
         src={src}
         alt="Your photo of the salted pavement"
         draggable={false}
-        className="absolute inset-0 size-full rounded-md"
+        className="absolute inset-0 size-full rounded-[18px]"
       />
 
       {/* The square's outline, drawn in photo pixels. */}
@@ -209,6 +211,7 @@ export function CornerEditor({ src, width, height, corners, onChange }: Props) {
           <span className="absolute top-1/2 left-1/2 size-2 -translate-x-1/2 -translate-y-1/2 rounded-full bg-primary ring-2 ring-white" />
         </div>
       )}
+      {overlay}
     </div>
   );
 }

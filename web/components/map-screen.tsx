@@ -4,14 +4,15 @@ import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useCallback, useState } from "react";
 import { Button, buttonVariants } from "@/components/ui/button";
-import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
 import type { NearbyResponse } from "@/lib/types";
-import { PRIMARY_BUTTON, SECONDARY_BUTTON, Screen, StepHeader, TYPE } from "./screen";
+import { ChevronLeft } from "lucide-react";
+import { PRIMARY_BUTTON, SECONDARY_BUTTON, Screen, TYPE } from "./screen";
+import { ThemeToggle } from "./theme";
 
 const LeafletMap = dynamic(() => import("./leaflet-map"), {
   ssr: false,
-  loading: () => <Skeleton className="absolute inset-0 rounded-none" />,
+  loading: () => <div className="shimmer absolute inset-0" />,
 });
 
 type Point = { lat: number; lng: number };
@@ -97,32 +98,37 @@ export function MapScreen() {
         <LeafletMap you={state.you} basin={nearby?.catchBasin ?? null} />
         <Link
           href="/result"
-          className="glass absolute top-[max(16px,env(safe-area-inset-top))] left-4 z-[1000] flex h-12 items-center rounded-md px-4 text-base font-bold text-primary"
+          aria-label="Back"
+          className="glass absolute top-[max(16px,env(safe-area-inset-top))] left-4 z-[1000] grid size-11 place-items-center rounded-[14px] bg-white/85! text-foreground dark:bg-[rgb(26_34_45/0.85)]!"
         >
-          Back
+          <ChevronLeft className="size-5" aria-hidden />
         </Link>
-      </div>
-
-      <section className="glass relative z-[1000] -mt-3 flex flex-col gap-4 rounded-t-[10px] rounded-b-none border-x-0 border-b-0 px-5 pt-2.5 pb-[max(24px,env(safe-area-inset-bottom))]">
-        <span className="mx-auto h-[5px] w-9 rounded-full bg-foreground/25" aria-hidden />
-        <StepHeader step={3} label="Map" />
         {state.sample && (
-          <p className={cn(TYPE.caption, "text-muted-foreground")}>
-            Showing a sample spot in Oakville, not your location.
+          <p className="glass absolute top-[max(24px,calc(env(safe-area-inset-top)+8px))] left-1/2 z-[1000] -translate-x-1/2 rounded-full bg-white/85! px-3 py-1.5 text-[13px] leading-4 whitespace-nowrap dark:bg-[rgb(26_34_45/0.85)]!">
+            Sample spot
           </p>
         )}
+      </div>
+
+      <section className="glass relative z-[1000] -mt-5 flex flex-col gap-4 rounded-t-[26px] rounded-b-none border-x-0 border-b-0 px-5 pt-2.5 pb-[max(14px,env(safe-area-inset-bottom))]">
+        <span className="mx-auto h-[5px] w-9 rounded-full bg-foreground/25" aria-hidden />
+        <div className="flex items-center gap-3">
+          <p className="flex-1 text-[15px] leading-5 text-muted-foreground">Step 3 of 3 · Map</p>
+          <ThemeToggle />
+        </div>
 
         {state.kind === "loading" && (
-          <div className="flex flex-col gap-3" aria-label="Loading">
-            <Skeleton className="h-7 w-4/5" />
-            <Skeleton className="h-5 w-1/2" />
+          <div className="flex flex-col gap-3" role="status" aria-label="Looking up this spot">
+            <div className="shimmer h-7 w-4/5 rounded-full" />
+            <div className="shimmer h-7 w-1/2 rounded-full" />
+            <div className="shimmer h-4 w-full rounded-full" />
           </div>
         )}
 
         {state.kind === "error" && (
           <p className={TYPE.body}>
             We couldn&apos;t look up this spot just now.{" "}
-            <button type="button" className="font-bold text-primary underline" onClick={() => lookUp(state.you, state.sample)}>
+            <button type="button" className="text-link underline" onClick={() => lookUp(state.you, state.sample)}>
               Try again
             </button>
           </p>
@@ -137,8 +143,8 @@ export function MapScreen() {
             </h1>
             {nearby.catchBasin ? (
               <p className="flex items-center gap-2">
-                <span className="size-3 rounded-[2px] bg-primary" aria-hidden />
-                <span className="text-[28px] leading-8 font-bold text-primary tabular-nums">
+                <span className="size-3 rounded-[3px] bg-cta" aria-hidden />
+                <span className="text-[28px] leading-8 font-bold text-link tabular-nums">
                   {Math.round(nearby.catchBasin.distanceM)} m
                 </span>
                 <span className="text-base leading-[22px] text-muted-foreground">to the nearest storm drain</span>
@@ -150,7 +156,7 @@ export function MapScreen() {
               <div className="flex flex-col gap-1">
                 <p className="text-[15px] leading-[22px]">{nearby.creek.chlorideNote}</p>
                 {nearby.creek.source && (
-                  <a href={nearby.creek.source} target="_blank" rel="noreferrer" className={cn(TYPE.caption, "text-primary underline")}>
+                  <a href={nearby.creek.source} target="_blank" rel="noreferrer" className={cn(TYPE.caption, "text-link underline underline-offset-2")}>
                     Conservation Halton, Watershed-Based Resource Management Strategy
                   </a>
                 )}
@@ -161,7 +167,7 @@ export function MapScreen() {
 
         <p className={cn(TYPE.caption, "text-muted-foreground")}>
           Data: Town of Oakville, Conservation Halton.{" "}
-          <Link href="/sources" className="text-primary underline underline-offset-2">
+          <Link href="/sources" className="text-link underline underline-offset-2">
             All sources
           </Link>
         </p>

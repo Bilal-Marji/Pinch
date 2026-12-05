@@ -8,7 +8,7 @@
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --font-sans: var(--font-sans);
-  --font-mono: var(--font-mono-face);
+  --font-mono: ui-monospace, monospace;
   --font-heading: var(--font-sans);
   --color-sidebar-ring: var(--sidebar-ring);
   --color-sidebar-border: var(--sidebar-border);
@@ -44,6 +44,8 @@
   --color-sky: var(--sky);
   --color-mist: var(--mist);
   --color-creek-mid: var(--creek-mid);
+  --color-link: var(--link);
+  --color-cta: var(--cta);
   --radius-sm: calc(var(--radius) * 0.6);
   --radius-md: calc(var(--radius) * 0.8);
   --radius-lg: var(--radius);
@@ -55,13 +57,13 @@
 
 :root {
   /* Pinch v3 "soft club glass" theme from DESIGN.md (light only; .dark stays unused) */
-  --background: #F3F5F6;        /* mist: page base under the sky gradient */
+  --background: #F5F7FA;        /* quiet white */
   --foreground: #16222E;        /* ink */
   --card: #FFFFFF;              /* surface */
   --card-foreground: #16222E;
   --popover: #FFFFFF;
   --popover-foreground: #16222E;
-  --primary: #1E5F8C;           /* creek */
+  --primary: #0066CC;           /* links, selected states */
   --primary-foreground: #FFFFFF;
   --secondary: #FFFFFF;
   --secondary-foreground: #16222E;
@@ -72,7 +74,10 @@
   --destructive: #B42318;       /* red */
   --border: rgb(22 34 46 / 0.1);
   --input: #7A7E84;             /* line-strong */
-  --ring: #1E5F8C;
+  --ring: #0071E3;
+  --cta: #0071E3;              /* primary button: flat Apple-style blue */
+  --cta-hover: #0062C4;
+  --link: #0066CC;
   --chart-1: oklch(0.87 0 0);
   --chart-2: oklch(0.556 0 0);
   --chart-3: oklch(0.439 0 0);
@@ -97,37 +102,31 @@
 }
 
 .dark {
-  --background: oklch(0.145 0 0);
-  --foreground: oklch(0.985 0 0);
-  --card: oklch(0.205 0 0);
-  --card-foreground: oklch(0.985 0 0);
-  --popover: oklch(0.205 0 0);
-  --popover-foreground: oklch(0.985 0 0);
-  --primary: oklch(0.922 0 0);
-  --primary-foreground: oklch(0.205 0 0);
-  --secondary: oklch(0.269 0 0);
-  --secondary-foreground: oklch(0.985 0 0);
-  --muted: oklch(0.269 0 0);
-  --muted-foreground: oklch(0.708 0 0);
-  --accent: oklch(0.269 0 0);
-  --accent-foreground: oklch(0.985 0 0);
-  --destructive: oklch(0.704 0.191 22.216);
-  --border: oklch(1 0 0 / 10%);
-  --input: oklch(1 0 0 / 15%);
-  --ring: oklch(0.556 0 0);
-  --chart-1: oklch(0.87 0 0);
-  --chart-2: oklch(0.556 0 0);
-  --chart-3: oklch(0.439 0 0);
-  --chart-4: oklch(0.371 0 0);
-  --chart-5: oklch(0.269 0 0);
-  --sidebar: oklch(0.205 0 0);
-  --sidebar-foreground: oklch(0.985 0 0);
-  --sidebar-primary: oklch(0.488 0.243 264.376);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.269 0 0);
-  --sidebar-accent-foreground: oklch(0.985 0 0);
-  --sidebar-border: oklch(1 0 0 / 10%);
-  --sidebar-ring: oklch(0.556 0 0);
+  --background: #0B1119;
+  --foreground: #EEF3F8;
+  --card: #1A222D;
+  --card-foreground: #EEF3F8;
+  --popover: #1A222D;
+  --popover-foreground: #EEF3F8;
+  --primary: #6CB2FF;
+  --primary-foreground: #0B1119;
+  --secondary: #1A222D;
+  --secondary-foreground: #EEF3F8;
+  --muted: #1C2530;
+  --muted-foreground: #A9B6C4;
+  --accent: #1C2530;
+  --accent-foreground: #EEF3F8;
+  --destructive: #FF7A70;
+  --border: rgb(255 255 255 / 0.12);
+  --input: #8A96A3;
+  --ring: #6CB2FF;
+  --cta: #0071E3;
+  --cta-hover: #0A84FF;
+  --link: #6CB2FF;
+  --amber: #F2B33D;
+  --amber-text: #F2B33D;
+  --shadow-soft: 0 2px 8px rgb(0 0 0 / 0.35);
+  --shadow-float: 0 8px 24px rgb(0 0 0 / 0.45);
 }
 
 @layer base {
@@ -136,75 +135,196 @@
   }
   html {
     @apply font-sans;
-    background: var(--mist);
+    background: var(--background);
+    color-scheme: light;
+  }
+  html.dark {
+    color-scheme: dark;
   }
   body {
     @apply text-foreground;
-    /* Soft club backdrop: sky to mist, two blurred glows, a faint grid. */
-    background:
-      radial-gradient(340px 340px at 0% 0%, rgb(156 199 228 / 0.55), transparent 70%),
-      radial-gradient(320px 320px at 100% 75%, rgb(255 255 255 / 0.9), transparent 70%),
-      linear-gradient(rgb(30 95 140 / 0.05) 1px, transparent 1px) 0 0 / 24px 24px,
-      linear-gradient(90deg, rgb(30 95 140 / 0.05) 1px, transparent 1px) 0 0 / 24px 24px,
-      linear-gradient(var(--sky), var(--mist) 70%);
-    background-attachment: fixed;
+    background: var(--background);
+  }
+  p, li {
+    text-wrap: pretty;
+  }
+  h1, h2 {
+    text-wrap: balance;
   }
   ::selection {
-    background: rgb(47 119 168 / 0.25);
+    background: rgb(0 113 227 / 0.22);
     color: var(--foreground);
   }
   :focus-visible {
-    outline: 3px solid rgb(30 95 140 / 0.5);
+    outline: 3px solid rgb(0 113 227 / 0.5);
     outline-offset: 2px;
   }
 }
 
 @layer components {
-  /* Content surface: near-opaque, no blur. Glass is only for floating controls. */
+  /* Content panels: Apple "regular" glass, frosted enough that text always reads. */
   .surface {
-    background: rgb(255 255 255 / 0.92);
-    border: 1px solid var(--border);
-    border-radius: var(--radius);
-    box-shadow: var(--shadow-soft);
+    background: rgb(255 255 255 / 0.66);
+    border: 1px solid rgb(255 255 255 / 0.8);
+    border-radius: 18px;
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.9), 0 6px 20px rgb(15 30 50 / 0.08);
   }
-  /* Floating controls (map sheet, map Back button): frosted glass with a top highlight. */
+  /* Floating controls: top bar buttons, bottom dock, map sheet, scanner chip. */
   .glass {
-    background: rgb(246 249 251 / 0.82);
-    border: 1px solid rgb(255 255 255 / 0.9);
-    box-shadow: var(--shadow-float), inset 0 1px 0 rgb(255 255 255 / 0.9);
+    background: rgb(255 255 255 / 0.55);
+    border: 1px solid rgb(255 255 255 / 0.75);
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.95), 0 8px 24px rgb(15 30 50 / 0.1);
   }
   @supports (backdrop-filter: blur(1px)) {
-    .glass {
-      backdrop-filter: blur(24px) saturate(1.4);
+    .surface, .glass {
+      backdrop-filter: blur(18px) saturate(170%);
+      -webkit-backdrop-filter: blur(18px) saturate(170%);
     }
   }
-  /* Primary action: creek-blue gradient with a soft top highlight. */
-  .btn-glossy {
-    background: linear-gradient(var(--creek-mid), var(--primary));
-    border: 1px solid rgb(22 34 46 / 0.25);
-    box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.45), 0 6px 16px rgb(30 95 140 / 0.3);
+  .dark .surface {
+    background: rgb(26 34 45 / 0.62);
+    border-color: rgb(255 255 255 / 0.1);
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.08), 0 6px 20px rgb(0 0 0 / 0.3);
   }
-  .btn-glossy:hover {
-    background: linear-gradient(var(--primary), var(--primary));
+  .dark .glass {
+    background: rgb(26 34 45 / 0.55);
+    border-color: rgb(255 255 255 / 0.12);
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.1), 0 8px 24px rgb(0 0 0 / 0.4);
   }
-  /* Small spaced capitals for step labels and measurements, never body text. */
-  .label-mono {
-    font-family: var(--font-mono);
-    font-size: 0.75rem;
-    line-height: 1rem;
-    font-weight: 500;
-    letter-spacing: 0.12em;
-    text-transform: uppercase;
+  /* Dark glass chip over photos (scanner status). */
+  .glass-dark {
+    background: rgb(20 26 34 / 0.5);
+    border: 1px solid rgb(255 255 255 / 0.18);
+    color: #FFFFFF;
+  }
+  @supports (backdrop-filter: blur(1px)) {
+    .glass-dark {
+      backdrop-filter: blur(16px) saturate(160%);
+      -webkit-backdrop-filter: blur(16px) saturate(160%);
+    }
+  }
+  /* Primary action: flat blue, no gradient, sheen or glow. */
+  .btn-primary {
+    background: var(--cta);
+    color: #FFFFFF;
+    border: 0;
+    box-shadow: none;
+    transition: background-color 150ms ease-out;
+  }
+  .btn-primary:hover {
+    background: var(--cta-hover);
+  }
+  .btn-primary:active {
+    background: var(--cta-hover);
+  }
+  /* Loading placeholder with a soft moving sheen. */
+  .shimmer {
+    position: relative;
+    overflow: hidden;
+    background: rgb(22 34 46 / 0.07);
+  }
+  .dark .shimmer {
+    background: rgb(255 255 255 / 0.08);
+  }
+  .shimmer::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    transform: translateX(-100%);
+    background: linear-gradient(90deg, transparent, rgb(255 255 255 / 0.55), transparent);
+    animation: shimmer 1.4s ease-in-out infinite;
+  }
+  .dark .shimmer::after {
+    background: linear-gradient(90deg, transparent, rgb(255 255 255 / 0.12), transparent);
   }
 }
 
-/* Reduce Transparency: opaque fills, no blur. */
+@keyframes shimmer {
+  to { transform: translateX(100%); }
+}
+
+/* ---------- Backdrop: soft glows and drifting salt crystals ---------- */
+.backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+.backdrop .glow {
+  position: absolute;
+  border-radius: 50%;
+  filter: blur(40px);
+  will-change: transform;
+}
+.backdrop .crystal {
+  position: absolute;
+  will-change: transform;
+}
+.backdrop .crystal .body {
+  position: absolute;
+  inset: 0;
+}
+.backdrop .crystal.lens .body {
+  backdrop-filter: blur(1px) saturate(170%) brightness(1.06);
+  -webkit-backdrop-filter: blur(1px) saturate(170%) brightness(1.06);
+}
+@keyframes float-a { to { transform: translate(40px, -70px) rotate(24deg); } }
+@keyframes float-b { to { transform: translate(-50px, 60px) rotate(-30deg); } }
+@keyframes float-c { to { transform: translate(30px, 90px) rotate(18deg); } }
+@keyframes glow-a { to { transform: translate(80px, 120px) scale(1.12); } }
+@keyframes glow-b { to { transform: translate(-100px, -80px) scale(0.92); } }
+@media (prefers-reduced-motion: reduce) {
+  .backdrop * { animation: none !important; }
+  .shimmer::after { animation: none; }
+}
+/* Everything on screen sits above the backdrop. */
+.app-column {
+  position: relative;
+  z-index: 1;
+}
+
+/* Reduce Transparency: opaque fills, no blur, crystals hidden. */
 @media (prefers-reduced-transparency: reduce) {
-  .glass {
-    background: #F6F9FB;
+  .glass, .surface {
+    background: #FFFFFF;
     backdrop-filter: none;
   }
-  .surface {
-    background: #FFFFFF;
+  .dark .glass, .dark .surface {
+    background: #1A222D;
   }
+  .glass-dark {
+    background: #141A22;
+    backdrop-filter: none;
+  }
+  .backdrop .crystal {
+    display: none;
+  }
+}
+
+/* ---------- Map ---------- */
+/* Marker labels: small glass tags, readable on the street map. */
+.leaflet-tooltip.map-label {
+  background: rgb(255 255 255 / 0.85);
+  border: 1px solid rgb(255 255 255 / 0.9);
+  border-radius: 8px;
+  box-shadow: 0 2px 8px rgb(15 30 50 / 0.15);
+  color: #16222E;
+  font: 13px/16px var(--font-sans), system-ui, sans-serif;
+  padding: 3px 7px;
+}
+.leaflet-tooltip.map-label::before {
+  display: none;
+}
+.dark .leaflet-tooltip.map-label {
+  background: rgb(26 34 45 / 0.88);
+  border-color: rgb(255 255 255 / 0.14);
+  color: #EEF3F8;
+}
+/* Dark mode: dim and invert the street tiles so the map isn't a bright slab. */
+.dark .leaflet-tile-pane {
+  filter: invert(1) hue-rotate(180deg) brightness(0.85) contrast(0.9) saturate(0.6);
+}
+.dark .leaflet-container {
+  background: #0B1119;
 }
