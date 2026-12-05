@@ -333,6 +333,24 @@ export function quadSides(q: Quad): { horizontal: number; vertical: number } {
 }
 
 /**
+ * Size for the straight-on view: as large as the marked area appears in the photo and never
+ * larger, so a small square is not enlarged and blurred. Capped at maxLongSide.
+ */
+export function flattenedSize(
+  quad: Quad,
+  shortOverLong: number,
+  maxLongSide: number,
+): { width: number; height: number; longSidePx: number } {
+  const sides = quadSides(quad);
+  const longSidePx = Math.max(sides.horizontal, sides.vertical);
+  const long = Math.max(1, Math.min(maxLongSide, Math.round(longSidePx)));
+  const short = Math.max(1, Math.round(long * shortOverLong));
+  return sides.horizontal >= sides.vertical
+    ? { width: long, height: short, longSidePx }
+    : { width: short, height: long, longSidePx };
+}
+
+/**
  * Redraws the area inside the four corners as a straight-on rectangle of outW by outH pixels,
  * so a photo taken at an angle measures the same as one taken from directly above.
  */

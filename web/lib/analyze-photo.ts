@@ -2,7 +2,7 @@
 // everything it needs to show out. The full photo is measured here on the device.
 
 import { CALIBRATED, CALIBRATION, REFERENCE, SENSITIVITY } from "./calibration";
-import { estimate, flattenQuad, measureSalt, quadIsUsable, quadSides, type Quad, type Warning } from "./salt";
+import { estimate, flattenQuad, flattenedSize, measureSalt, quadIsUsable, type Quad, type Warning } from "./salt";
 import type { CheckRequest, Verdict } from "./types";
 import { isBorderline, reductionPctFor, verdictFor } from "./verdict";
 
@@ -46,7 +46,8 @@ const NOTE_TEXT: Record<Warning, string> = {
 };
 
 const ANALYSIS_LONG_SIDE = 2400; // px, the photo is shrunk to this before measuring
-const FLAT_LONG_SIDE = 1400; // px, size of the straight-on view
+const FLAT_LONG_SIDE = 1400; // px, largest size of the straight-on view
+const MIN_SQUARE_PX = 500; // px, the marked square's long side must be at least this big in the photo
 const UPLOAD_LONG_SIDE = 1024; // px, the copy sent for the photo check
 
 function loadImage(url: string): Promise<HTMLImageElement> {
@@ -78,14 +79,28 @@ export async function analyzePhoto(photo: PhotoInput): Promise<PhotoAnalysis> {
   }
 
   // Straight-on view of the reference, long side matched to the long side the user marked.
-  const sides = quadSides(corners);
-  const ratio = REFERENCE.shortSideM / REFERENCE.longSideM;
-  const landscape = sides.horizontal >= sides.vertical;
-  const flatW = landscape ? FLAT_LONG_SIDE : Math.round(FLAT_LONG_SIDE * ratio);
-  const flatH = landscape ? Math.round(FLAT_LONG_SIDE * ratio) : FLAT_LONG_SIDE;
+  // It is never drawn larger than the square appears in the photo: enlarging would blur the
+  // grains and make the reading depend on how far away the camera was.
+  const size = flattenedSize(corners, REFERENCE.shortSideM / REFERENCE.longSideM, FLAT_LONG_SIDE);
+  if (size.longSidePx < MIN_SQUARE_PX) {
+    throw new Error("The square is too small in the photo. Move closer so it fills most of the frame, then retake.");
+  }
+  const flatW = size.width;
+  const flatH = size.height;
   const flat = flattenQuad(ctx.getImageData(0, 0, canvas.width, canvas.height), corners, flatW, flatH);
 
   const m = measureSalt(flat, undefined, { sensitivity: SENSITIVITY });
+
+  // A large bright area is left out of the count, so a heap of salt would read as almost
+  // nothing. No verdict in that case: ask for a retake.
+  if (m.warnings.includes("bright_patch")) {
+    throw new Error(
+      "There's a large bright area in the square. Spread out any pile of salt, avoid reflections, and keep the corners on the dark surface. Then retake.",
+    );
+  }
+  if (m.warnings.includes("grains_too_small")) {
+    throw new Error("The grains are too small to count in this photo. Move closer, then retake.");
+  }
   const referenceM2 = REFERENCE.longSideM * REFERENCE.shortSideM;
   const est = estimate(m, referenceM2, CALIBRATION);
   const verdict = verdictFor(est.gramsPerM2, m.grains < 5 ? 0 : m.coverage);

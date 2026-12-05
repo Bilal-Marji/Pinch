@@ -24,12 +24,14 @@ const lookup = createDrainLookup(drains as number[], watersheds as Watershed[]);
 export function nearby(lat: number, lng: number): NearbyResponse {
   const found = lookup(lat, lng);
   const note = found.creek ? (CHLORIDE_NOTES[found.creek] ?? null) : null;
+  // The strip along the shore is in no creek's watershed: it drains straight to the lake.
+  const creekName = found.creek ?? (found.drainsToLake ? "Lake Ontario shoreline" : null);
   return {
     catchBasin: found.drain
       ? { lat: found.drain.lat, lng: found.drain.lon, distanceM: found.drain.distanceM }
       : null,
-    creek: found.creek
-      ? { name: found.creek, chlorideNote: note, source: note ? CHLORIDE_SOURCE : null }
+    creek: creekName
+      ? { name: creekName, chlorideNote: note, source: note ? CHLORIDE_SOURCE : null }
       : null,
   };
 }
