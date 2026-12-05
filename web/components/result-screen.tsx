@@ -50,7 +50,16 @@ export function ResultScreen() {
       const photo = getCapturedPhoto();
       if (!photo && !isVerdict(demo)) return set({ kind: "no_photo" });
 
-      const m = photo ? await measurePhoto(photo) : DEMO[demo as Verdict];
+      let m: SaltMeasurement;
+      try {
+        m = photo ? await measurePhoto(photo) : DEMO[demo as Verdict];
+      } catch (error) {
+        // Crossed corners or an unreadable photo: show why, with Retake.
+        return set({
+          kind: "unusable",
+          problem: error instanceof Error ? error.message : "We couldn't measure this photo.",
+        });
+      }
       const verdict = verdictFor(m.gramsPerM2, m.coverage);
       if (verdict === "no_salt") return set({ kind: "no_salt" });
 
