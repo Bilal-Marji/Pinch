@@ -243,7 +243,7 @@
   to { transform: translateX(100%); }
 }
 
-/* ---------- Backdrop: soft glows and drifting salt crystals ---------- */
+/* ---------- Backdrop: soft glows and 3D ice-salt rocks (components/salt-rocks.tsx) ---------- */
 .backdrop {
   position: fixed;
   inset: 0;
@@ -257,21 +257,6 @@
   filter: blur(40px);
   will-change: transform;
 }
-.backdrop .crystal {
-  position: absolute;
-  will-change: transform;
-}
-.backdrop .crystal .body {
-  position: absolute;
-  inset: 0;
-}
-.backdrop .crystal.lens .body {
-  backdrop-filter: blur(1px) saturate(170%) brightness(1.06);
-  -webkit-backdrop-filter: blur(1px) saturate(170%) brightness(1.06);
-}
-@keyframes float-a { to { transform: translate(40px, -70px) rotate(24deg); } }
-@keyframes float-b { to { transform: translate(-50px, 60px) rotate(-30deg); } }
-@keyframes float-c { to { transform: translate(30px, 90px) rotate(18deg); } }
 @keyframes glow-a { to { transform: translate(80px, 120px) scale(1.12); } }
 @keyframes glow-b { to { transform: translate(-100px, -80px) scale(0.92); } }
 @media (prefers-reduced-motion: reduce) {
@@ -297,7 +282,7 @@
     background: #141A22;
     backdrop-filter: none;
   }
-  .backdrop .crystal {
+  .backdrop canvas {
     display: none;
   }
 }

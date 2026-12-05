@@ -11,7 +11,7 @@ The look must feel **credible** (fit for a Town or a contractor), calm and a lit
 
 ## Direction
 
-Apple's Liquid Glass design language on a quiet near-white page, with a slow backdrop of drifting **rock-salt crystals** that ties the look to pavement salt. Glass is for controls and panels that float over the backdrop; text always sits on a frosted surface. Flat colour, no gradients on controls, no glows, no text shadows.
+Apple's Liquid Glass design language on a quiet near-white page, with a slow backdrop of turning **line-art salt crystals** that ties the look to pavement salt. Glass is for controls and panels that float over the backdrop; text always sits on a frosted surface. Flat colour, no gradients on controls, no glows, no text shadows.
 
 ## Format
 
@@ -58,7 +58,7 @@ Reduce Transparency: every surface turns opaque and the crystals hide. Blur sits
 
 ## Backdrop
 
-`components/backdrop.tsx`: two soft glows (blur 40px) and nine irregular rock-salt crystals (7 to 9 jagged points, a lit top face, a shaded lower face and a white edge). The three largest are lenses that slightly bend the colours behind them. Only `transform` animates (36 to 58 second loops), so it stays smooth. Motion stops under Reduce Motion. Crystal coordinates are rounded so server and browser render the same.
+Two soft colour glows (CSS, blur 40px) and seven 3D salt chunks drawn as **line art** with three.js (`components/salt-rocks.tsx`, loaded after the page). Each chunk is a rounded, slightly taller-than-wide Himalayan-salt shape with flat facets; only its outline and sharper facet edges are drawn (thin lines: `#3F78B0` on light, `#BFE0FF` on dark), over a barely-there frosted fill that hides its own back edges. Farther chunks are fainter. Each turns slowly on its own random axis and floats a little. Paused when the tab is hidden, a still frame under Reduce Motion, hidden under Reduce Transparency, and skipped without WebGL.
 
 ## Type
 
@@ -86,14 +86,14 @@ No spaced capitals and no eyebrow labels above headings. Paragraphs use `text-wr
 ## Screens
 
 1. **Start**: theme switch, "Pinch." and the tagline, one panel with the square picture and three numbered steps, then **Check my salt** and **Try it with a sample photo** (`/result?demo=too_much`, labelled as a sample).
-2. **Photo**: "Take a photo", a picture of the phone held flat over the square, and three tips: lay the square flat, fill most of the screen with it, bare dry dark pavement only. **Take photo** and **Choose a photo instead**.
+2. **Photo**: "Take a photo"; an iOS-style list "Which salt did you spread?" (hairline rows, blue checkmark on the chosen salt, real radio inputs underneath; uncalibrated salts say "Estimate only" in amber); a picture of the phone held flat over the square, and three tips: lay the square flat, fill most of the screen with it, bare dry dark pavement only. **Take photo** and **Choose a photo instead**.
 3. **Scanner** (after the photo, dark): the photo fills the space, chrome corner handles, a loupe while dragging, and a glass status chip on top of the photo:
    - "Salt in the square" / "Line the circles up with the corners"
    - "No salt in the square yet" / "Aim the square at the salt"
    - "Put each circle on a corner" / "Drag them, or tap one then tap the corner"
 
    The chip uses a quick brightness check (`components/salt-check.ts`); the real measurement runs after **Check this photo**.
-4. **Result**: shimmer placeholders while measuring; then the number counting up with "g per m²", "Likely between X and Y" or "Sample result, not from your photo", the verdict badge, one panel with the bar (marks labelled "Storm rate 58" and "Typical lot 90") and the advice, then the source. Retake and Check again always start a fresh photo.
+4. **Result**: shimmer placeholders while measuring; then the number counting up with "g per m²", one quiet line with the salt and range ("Plain rock salt · likely 65 to 120 g per m², a close call"), an amber "Estimate only" line for uncalibrated salts, or "Sample result, not from your photo", the verdict badge, one panel with the bar (marks labelled "Storm rate 58" and "Typical lot 90") and the advice, then the "What we counted" panel (the flattened square with counted grains in red, capped at 256px), then the source. Retake and Check again always start a fresh photo.
 5. **Location**: "Where does it wash to?", why location is needed, **Use my location** or **Use a sample spot in Oakville**.
 6. **Map**: OpenStreetMap with "You" and "Storm drain" labels and a dashed line between them, a "Sample spot" chip when relevant, glass Back, and a glass sheet with the watershed, the drain distance, the chloride note and **Done**. Dark mode dims and inverts the tiles. The OSM credit sits top right.
 7. **Sources**: every fact with its source link, in one panel.
