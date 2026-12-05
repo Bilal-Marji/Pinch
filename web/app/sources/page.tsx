@@ -44,6 +44,11 @@ const SOURCES: { fact: string; source: string; href: string }[] = [
     href: "https://www.oakville.ca/transportation-roads/roads-sidewalks/snow-clearing/",
   },
   {
+    fact: "The Town's advice to residents: after a snowfall, salt should only be used once snow has been removed, and only on areas needed to ensure safety.",
+    source: "Town of Oakville, Snow clearing",
+    href: "https://www.oakville.ca/transportation-roads/roads-sidewalks/snow-clearing/",
+  },
+  {
     fact: "Heavy use of road salt can damage vegetation.",
     source: "Environment and Climate Change Canada, Road salts FAQ",
     href: "https://www.canada.ca/en/environment-climate-change/services/pollutants/road-salts/frequently-asked-questions.html",
