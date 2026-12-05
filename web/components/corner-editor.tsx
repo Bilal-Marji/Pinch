@@ -46,6 +46,21 @@ export function CornerEditor({ src, width, height, corners, onChange, overlay }:
   const [selected, setSelected] = useState<number | null>(null);
   const movedRef = useRef(false);
 
+  // Fit the photo inside the space its parent gives it: full width, or full height for tall photos.
+  const [fitWidth, setFitWidth] = useState<number | null>(null);
+  useEffect(() => {
+    const area = boxRef.current?.parentElement;
+    if (!area) return;
+    const fit = () => {
+      const { width: w, height: h } = area.getBoundingClientRect();
+      setFitWidth(Math.max(0, Math.min(w, h * (width / height))));
+    };
+    fit();
+    const observer = new ResizeObserver(fit);
+    observer.observe(area);
+    return () => observer.disconnect();
+  }, [width, height]);
+
   useEffect(() => {
     const box = boxRef.current;
     if (!box) return;
@@ -94,7 +109,7 @@ export function CornerEditor({ src, width, height, corners, onChange, overlay }:
   return (
     <div
       ref={boxRef}
-      className="relative mx-auto select-none"
+      className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 select-none"
       onClick={(e) => {
         if (selected === null || e.target !== e.currentTarget.querySelector("img")) return;
         const rect = boxRef.current!.getBoundingClientRect();
@@ -106,8 +121,7 @@ export function CornerEditor({ src, width, height, corners, onChange, overlay }:
       }}
       style={{
         aspectRatio: `${width} / ${height}`,
-        // Keep tall photos short enough that the button below stays on screen.
-        width: `min(100%, calc((100dvh - 300px) * ${width / height}))`,
+        width: fitWidth ?? "100%",
       }}
     >
       {/* eslint-disable-next-line @next/next/no-img-element -- local object URL, not a remote image */}
