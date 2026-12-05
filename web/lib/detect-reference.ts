@@ -112,7 +112,7 @@ export function detectDarkSheet(img: Rgba, inset = 0.03): Quad | null {
     }
     if (first >= 0) { outline.push({ x: first, y }, { x: last + 1, y }, { x: first, y: y + 1 }, { x: last + 1, y: y + 1 }); }
   }
-  let hull = convexHull(outline);
+  const hull = convexHull(outline);
   if (hull.length < 4) return null;
 
   // Thin the outline to at most 24 points by dropping the least important one each time,
