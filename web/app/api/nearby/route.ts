@@ -4,8 +4,9 @@ import type { NearbyResponse } from "@/lib/types";
 // Stub: returns the example from docs/idea.md so the UI can be built now.
 // Moeen replaces this with Town of Oakville open data queries.
 export async function GET(request: NextRequest) {
-  const lat = Number(request.nextUrl.searchParams.get("lat"));
-  const lng = Number(request.nextUrl.searchParams.get("lng"));
+  const params = request.nextUrl.searchParams;
+  const lat = Number(params.get("lat") ?? NaN);
+  const lng = Number(params.get("lng") ?? NaN);
 
   if (!Number.isFinite(lat) || !Number.isFinite(lng)) {
     return Response.json({ error: "lat and lng are required" }, { status: 400 });
