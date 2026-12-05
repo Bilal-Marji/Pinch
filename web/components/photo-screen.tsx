@@ -14,17 +14,17 @@ import { SaltPicker } from "./salt-picker";
 import { loadSmall, quickCheck, type QuickCheck, type SmallImage } from "./salt-check";
 
 const TIPS = [
-  { icon: Crosshair, text: "Lay the square flat on the salted pavement." },
-  { icon: Camera, text: "Hold the phone flat, right above it, so the square fills most of the screen." },
-  { icon: Sun, text: "Works on bare, dry, dark pavement only." },
+  { icon: Crosshair, text: "Take a photo of the salted pavement." },
+  { icon: Camera, text: "Hold the phone above it so it fills most of the screen." },
+  { icon: Sun, text: "Works on bare, dry, dark pavement." },
 ];
 
 // Scanner status chip (on top of the photo).
 const CHIP = {
-  idle: { icon: ScanSearch, tone: "text-white", title: "Looking for salt…", hint: "Drag or tap the circles onto the corners" },
-  salt: { icon: Check, tone: "text-[#7CE0A3]", title: "Salt in the square", hint: "Line the circles up with the corners" },
-  no_salt: { icon: ScanSearch, tone: "text-amber", title: "No salt in the square yet", hint: "Aim the square at the salt" },
-  misaligned: { icon: Crosshair, tone: "text-white", title: "Put each circle on a corner", hint: "Drag them, or tap one then tap the corner" },
+  idle: { icon: ScanSearch, tone: "text-foreground", title: "Looking for salt…", hint: "Drag or tap the circles onto the corners" },
+  salt: { icon: Check, tone: "text-[#1E7F4A] dark:text-[#7CE0A3]", title: "Salt in the square", hint: "Line the circles up with the corners" },
+  no_salt: { icon: ScanSearch, tone: "text-amber-text", title: "No salt in the square yet", hint: "Aim the square at the salt" },
+  misaligned: { icon: Crosshair, tone: "text-foreground", title: "Put each circle on a corner", hint: "Drag them, or tap one then tap the corner" },
 } as const;
 
 type Loaded = { file: File; url: string; width: number; height: number };
@@ -190,7 +190,6 @@ export function PhotoScreen() {
   const chip = CHIP[check];
   return (
     <Screen
-      dark
       back="/"
       step={{ n: 1, label: "Photo" }}
       actions={
@@ -198,7 +197,7 @@ export function PhotoScreen() {
           <Button className={PRIMARY_BUTTON} onClick={confirm}>
             Check this photo
           </Button>
-          <Button variant="link" className={cn(SECONDARY_BUTTON, "text-white")} onClick={retake}>
+          <Button variant="link" className={SECONDARY_BUTTON} onClick={retake}>
             Retake
           </Button>
         </>
@@ -206,26 +205,29 @@ export function PhotoScreen() {
     >
       {inputs}
       <h1 className="sr-only">Mark the square: move each circle onto a corner of the square</h1>
-      <CornerEditor
-        src={photo.url}
-        width={photo.width}
-        height={photo.height}
-        corners={corners}
-        onChange={setCorners}
-        overlay={
-          <div
-            role="status"
-            aria-live="polite"
-            className="glass-dark pointer-events-none absolute top-3 left-1/2 flex max-w-[calc(100%-24px)] -translate-x-1/2 items-center gap-2.5 rounded-[14px] px-3.5 py-2"
-          >
-            <chip.icon className={cn("size-[18px] shrink-0", chip.tone)} aria-hidden />
-            <span className="flex flex-col">
-              <span className="text-[15px] leading-5">{chip.title}</span>
-              <span className="text-[13px] leading-[18px] text-white/70">{chip.hint}</span>
-            </span>
-          </div>
-        }
-      />
+      {/* Viewfinder: runs from the top bar down to the buttons, photo in the middle. */}
+      <div className="surface -mx-1 flex flex-1 flex-col gap-3 rounded-[22px]! px-5 pt-3 pb-5">
+        <div
+          role="status"
+          aria-live="polite"
+          className="glass flex items-center gap-2.5 self-center rounded-[14px] px-3.5 py-2"
+        >
+          <chip.icon className={cn("size-[18px] shrink-0", chip.tone)} aria-hidden />
+          <span className="flex flex-col">
+            <span className="text-[15px] leading-5">{chip.title}</span>
+            <span className="text-[13px] leading-[18px] text-muted-foreground">{chip.hint}</span>
+          </span>
+        </div>
+        <div className="flex flex-1 flex-col justify-center">
+          <CornerEditor
+            src={photo.url}
+            width={photo.width}
+            height={photo.height}
+            corners={corners}
+            onChange={setCorners}
+          />
+        </div>
+      </div>
     </Screen>
   );
 }

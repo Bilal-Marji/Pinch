@@ -107,7 +107,7 @@ export function CornerEditor({ src, width, height, corners, onChange, overlay }:
       style={{
         aspectRatio: `${width} / ${height}`,
         // Keep tall photos short enough that the button below stays on screen.
-        width: `min(100%, calc((100dvh - 240px) * ${width / height}))`,
+        width: `min(100%, calc((100dvh - 300px) * ${width / height}))`,
       }}
     >
       {/* eslint-disable-next-line @next/next/no-img-element -- local object URL, not a remote image */}
