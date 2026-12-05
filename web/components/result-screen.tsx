@@ -17,6 +17,7 @@ import { reducePhoto } from "./reduce-photo";
 import { PRIMARY_BUTTON, SECONDARY_BUTTON, Screen, TYPE } from "./screen";
 import { ResultEvidence, SheetGrams } from "./result-evidence";
 import { VerdictBadge } from "./verdict-badge";
+import { WeatherLine } from "./weather-line";
 
 type State =
   | { kind: "measuring" }
@@ -235,6 +236,8 @@ export function ResultScreen() {
             <div className="shimmer h-5 w-4/5 rounded-full" />
           </div>
         )}
+        {/* Live forecast (Bilal's /api/weather). Renders nothing if the call fails. */}
+        <WeatherLine />
         {m.notes && m.notes.length > 0 && (
           <ul className={cn(TYPE.caption, "list-disc pl-5 text-muted-foreground")}>
             {m.notes.map((n) => (
