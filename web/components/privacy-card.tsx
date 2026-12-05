@@ -13,7 +13,7 @@ const POINTS = [
 export function PrivacyCard() {
   return (
     <section id="your-data" aria-label="Your photo and your data" className="surface flex flex-col gap-3 p-5">
-      <h2 className="text-[22px] leading-7">Your photo and your data</h2>
+      <h2 className={TYPE.panel}>Your photo and your data</h2>
       <ul className={cn(TYPE.body, "flex list-disc flex-col gap-2 pl-5")}>
         {POINTS.map((p) => (
           <li key={p}>{p}</li>
