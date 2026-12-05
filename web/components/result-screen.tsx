@@ -211,6 +211,20 @@ export function ResultScreen() {
         )}
       </section>
 
+      {m.overlayImage && (
+        <section aria-label="What we counted" className="surface flex flex-col gap-3 p-5">
+          {/* eslint-disable-next-line @next/next/no-img-element -- made on the device from the user's photo */}
+          <img
+            src={m.overlayImage}
+            alt="Your square seen from straight above, with the salt we counted marked in red"
+            className="h-auto w-full rounded-[4px]"
+          />
+          <p className={cn(TYPE.caption, "text-muted-foreground")}>
+            Red marks every grain we counted in your square.
+          </p>
+        </section>
+      )}
+
       <p className={cn(TYPE.caption, "text-muted-foreground")}>
         Source:{" "}
         <a href={RATE_SOURCE} target="_blank" rel="noreferrer" className="text-primary underline underline-offset-2">

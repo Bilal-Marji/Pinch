@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
+import { suggestCorners } from "@/lib/suggest-corners";
 import { cn } from "@/lib/utils";
 import { PRIMARY_BUTTON, SECONDARY_BUTTON, Screen, TYPE } from "./screen";
 import { CornerEditor, defaultCorners } from "./corner-editor";
@@ -36,6 +37,10 @@ export function PhotoScreen() {
       setError(null);
       setPhoto(loaded);
       setCorners(defaultCorners(loaded.width, loaded.height));
+      // Place the corners on the dark sheet for the user. They can still drag each one.
+      suggestCorners(url)
+        .then((found) => found && setCorners(found))
+        .catch(() => {});
     };
     img.onerror = () => {
       URL.revokeObjectURL(url);
