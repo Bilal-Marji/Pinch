@@ -40,8 +40,14 @@ export const SALTS: SaltProfile[] = [
       label: "A retailer lists coverage of 10,000 sq ft per 44 lb bag",
       href: "https://www.siteone.ca/en/iceshield-ice-shield-premium-ice-melter-w-cma-20-kg/p/463134",
     },
-    calibrated: false,
-    calibration: { model: "area", k: 6500, relError: 0.3, samples: 0, salt: "ICESHIELD Premium ice melter (estimate, not yet calibrated)", date: "2026-12-05" },
+    // Tray test, 2026-12-05: 4, 8, 15 and 25 g weighed on a kitchen scale, spread on the
+    // reference sheet and photographed from above. Run through the same steps as the app,
+    // with the corners 3% inside the sheet's edge (where suggestCorners puts them), predicting
+    // each photo from the other three was off by 0%, +9%, -11% and +7%.
+    // The salt was kept off the sheet's edges, so k shifts with how much edge is marked:
+    // 1430 at 2% inside, 1372 at 3%, 1264 at 5%. Mark the whole sheet.
+    calibrated: true,
+    calibration: { model: "area", k: 1372, relError: 0.11, samples: 4, salt: "ICESHIELD Premium ice melter", date: "2026-12-05" },
     minPieces: 5,
     maxChroma: 70,
     sensitivity: 40,
