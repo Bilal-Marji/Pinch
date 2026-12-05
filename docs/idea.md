@@ -61,7 +61,7 @@ The 58 g/m² mark is the rate the Ontario study suggests for a moderate winter e
 1. **Start:** name, tagline, one-line explanation, **Check my salt** button, the scope note.
 2. **Photo:** camera or upload, then tap the four corners of the reference square. Retake if the AI says the photo isn't usable.
 3. **Result:** grams per m², the verdict badge, a bar showing where the number sits against 58 and 90 g/m², Claude's one-line verdict and the source citation. A separate "No salt found" state with a retake button.
-4. **Map:** the user's spot, the nearest catch basin and the name of the creek watershed the spot is in. If the watershed is Sixteen Mile Creek or Fourteen Mile Creek, a note that Conservation Halton lists that creek as over the chloride guideline at one monitoring spot, with the source. If the spot is outside the mapped area, say so. Credit to Town of Oakville open data and Conservation Halton.
+4. **Map:** the user's spot, the nearest catch basin and the name of the creek watershed the spot is in. If the watershed is Sixteen Mile Creek or Fourteen Mile Creek, a note that Conservation Halton lists a monitoring site on that creek among those where at least one sample in a recent five-year period exceeded the provincial chloride guideline, with the source. If the spot is outside the mapped area, say so. Credit to Town of Oakville open data and Conservation Halton.
 5. **Sources:** every fact and link shown in the app.
 
 ## API routes
@@ -111,7 +111,7 @@ Output (JSON):
   "catchBasin": { "lat": 43.4501, "lng": -79.6803, "distanceM": 38 },
   "creek": {
     "name": "Sixteen Mile Creek",
-    "chlorideNote": "Conservation Halton lists Sixteen Mile Creek at Speers Rd as over the chloride guideline.",
+    "chlorideNote": "Conservation Halton lists Sixteen Mile Creek Main Branch at Speers Rd among sites where at least one sample in a recent five-year period exceeded the provincial chloride guideline.",
     "source": "https://www.conservationhalton.ca/wp-content/uploads/2024/07/Watershed-Based-Resource-Management-Strategy-Web.pdf"
   }
 }
@@ -121,20 +121,27 @@ Output (JSON):
 - Creeks: the 25 named watershed areas at `Hosted/CH_Watersheds/FeatureServer/0` on the same server (name field `watershed_`). `creek` is the area the point falls inside, and is null outside the mapped area. A watershed has no single point, so there is no creek lat, lng or distance.
 - Do not use `Reach_Break_Streams` for names. Its `STREAM_NAME` field is empty in all 874 rows.
 - Wording: "this spot is in the Sixteen Mile Creek watershed". The answer comes from the watershed boundary, not from tracing the pipes, so never say which pipe or outlet the salt takes.
-- `chlorideNote` is null for any watershed other than Sixteen Mile Creek and Fourteen Mile Creek.
+- `chlorideNote` is null for any watershed other than Sixteen Mile Creek and Fourteen Mile Creek. Use the exact wording from the checked facts below.
 - The watershed areas are public on the Town's map server, but we have not confirmed they are in its open data catalogue. Credit both the Town of Oakville and Conservation Halton on screen.
 
 ## Checked facts we can show (cite on screen)
 
 - 58 g/m² (13 lb per 1,000 sq ft) "has been suggested as being a reasonable rate to use for 'moderate' winter events", and typical real-world parking-lot rates "tended to be closer to 90 g/m², and are often much higher": LSRCA, Friction and Parking Lots, Technical Bulletin Volume 3, September 2020, https://lsrca.on.ca/wp-content/uploads/2023/07/Friction-and-Parking-Lots.pdf
 - Same bulletin, Table 2: a 15 hectare lot over 70 applications uses 913 tonnes of salt a season at 87 g/m² and 609 tonnes at 58 g/m², a saving of $30,400 at $100 a tonne. Always show it as the study's example, with the lot size.
-- Conservation Halton names Sixteen Mile Creek at Speers Rd and Fourteen Mile Creek at Lakeshore Rd as over the chloride guideline: https://www.conservationhalton.ca/wp-content/uploads/2024/07/Watershed-Based-Resource-Management-Strategy-Web.pdf
+- Conservation Halton, Watershed-Based Resource Management Strategy, page 35: "At least one sample taken from most monitoring sites over a recent five-year period exceeds the provincial guideline (e.g., Fourteen Mile Creek at Lakeshore Rd, Oakville; Sixteen Mile Creek Main Branch at Speers Rd; and Sheldon Creek at Shell Park, Oakville)." https://www.conservationhalton.ca/wp-content/uploads/2024/07/Watershed-Based-Resource-Management-Strategy-Web.pdf
+  - Say "at least one sample in five years exceeded the provincial guideline". Never say the creek "is over" the guideline. The document gives no number and every page is marked as a draft.
+- Canadian guideline for chloride to protect freshwater life (CCME, 2011): 120 mg/L long-term, 640 mg/L short-term. https://ccme.ca/en/chemical/28
+  - Our own arithmetic from that: salt is 60.7% chloride by weight, so 1 g of salt brings about 5 litres of fresh water to the long-term guideline. Label it as our calculation from the federal guideline. Do not attach it to the Conservation Halton sentence, which uses a provincial guideline.
+- Town of Oakville: "Salt is less effective at temperatures below -10C." and "The use of salt has adverse environmental impacts." https://www.oakville.ca/transportation-roads/roads-sidewalks/snow-clearing/
+- Environment and Climate Change Canada: "the heavy use of road salts can lead to damage to vegetation". https://www.canada.ca/en/environment-climate-change/services/pollutants/road-salts/frequently-asked-questions.html
+  - No source we opened names trees, so say "vegetation" or "plants", not "trees".
+- Landscape Ontario, February 2026: "The cost of salt has escalated from roughly $100 per tonne to as much as $400 per tonne". https://landscapeontario.com/industry-calls-for-structural-reforms-to-address-ontarios-road-salt-supply-crisis/
 - Town of Oakville catch basins (26,071 in service) and Conservation Halton watershed areas: https://maps.oakville.ca/oakgis/rest/services
 - Iroquois Ridge High School is inside the Sixteen Mile Creek watershed area (checked against the bundled data).
 
 Pitch only, never on screen: we searched and could not find an app or paper that estimates salt amount from a photo. Say "we couldn't find one", not "none exists".
 
-Do not state as fact: chloride mg/L per creek, how salt contracts are billed, any price or savings figure other than the study's example above.
+Do not state as fact: chloride mg/L per creek, how salt contracts are billed, how much salt the Town of Oakville uses, any price or savings figure other than the ones sourced above.
 
 ## Who owns what
 
