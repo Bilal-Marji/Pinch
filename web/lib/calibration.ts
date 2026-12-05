@@ -13,6 +13,12 @@ export type SaltProfile = {
   description: string;
   /** A spreading rate published for this exact product, when one exists, with where it comes from. */
   listedRate?: { gramsPerM2: number; label: string; href: string };
+  /**
+   * How much more of the picture this salt's grains cover when seen from the side, per unit of
+   * tan(camera angle). Measured by photographing one weighed sheet from above and at an angle.
+   * Leave out until measured: angled photos are then read uncorrected and flagged as less certain.
+   */
+  sideViewGain?: number;
   /** False while the numbers below are estimates and no tray test has been done for it. */
   calibrated: boolean;
   calibration: Calibration;

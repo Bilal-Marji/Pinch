@@ -332,6 +332,51 @@ export function quadSides(q: Quad): { horizontal: number; vertical: number } {
   return { horizontal: (d(q[0], q[1]) + d(q[3], q[2])) / 2, vertical: (d(q[0], q[3]) + d(q[1], q[2])) / 2 };
 }
 
+export type Tilt = {
+  /** How far the camera was from straight above the sheet, in degrees. 0 is directly overhead. */
+  degrees: number;
+  /** True when the sheet's long side runs up and down the photo, false when it runs across. */
+  longSideVertical: boolean;
+};
+
+/**
+ * Works out the camera angle from the marked corners and the sheet's real proportions.
+ * Seen from the side, a sheet looks squashed along the direction it leans away, and the far
+ * edge looks shorter than the near one. The far and near edges tell us which direction that is;
+ * how squashed it is tells us the angle.
+ */
+export function estimateTilt(quad: Quad, longOverShort: number): Tilt {
+  const d = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.y - b.y);
+  const top = d(quad[0], quad[1]), bottom = d(quad[3], quad[2]);
+  const left = d(quad[0], quad[3]), right = d(quad[1], quad[2]);
+  const across = (top + bottom) / 2, down = (left + right) / 2;
+  if (!(across > 0) || !(down > 0)) return { degrees: 0, longSideVertical: down >= across };
+
+  // The pair of opposite edges that differ most in length are the near and far edges.
+  const leansVertically = Math.abs(top - bottom) / Math.max(top, bottom) >= Math.abs(left - right) / Math.max(left, right);
+  const squash = leansVertically ? down / across : across / down;
+
+  // Two ways the sheet could be lying: its long side leaning away, or its short side.
+  // Each gives a cosine for the angle; only values up to 1 are possible. Prefer the gentler angle.
+  const ifLongLeans = squash / longOverShort;
+  const ifShortLeans = squash * longOverShort;
+  const ok = (c: number) => c <= 1.08;
+  let cos = 1, longLeans = true;
+  if (ok(ifLongLeans) && ok(ifShortLeans)) {
+    longLeans = ifLongLeans >= ifShortLeans;
+    cos = Math.max(ifLongLeans, ifShortLeans);
+  } else if (ok(ifLongLeans)) {
+    cos = ifLongLeans;
+  } else if (ok(ifShortLeans)) {
+    cos = ifShortLeans; longLeans = false;
+  } else {
+    // Proportions that no camera angle explains: the corners are probably not on the sheet.
+    return { degrees: 0, longSideVertical: down >= across };
+  }
+  const degrees = (Math.acos(Math.min(1, cos)) * 180) / Math.PI;
+  return { degrees, longSideVertical: longLeans === leansVertically };
+}
+
 /**
  * Size for the straight-on view: as large as the marked area appears in the photo and never
  * larger, so a small square is not enlarged and blurred. Capped at maxLongSide.
@@ -340,14 +385,19 @@ export function flattenedSize(
   quad: Quad,
   shortOverLong: number,
   maxLongSide: number,
+  /** Which way the sheet's long side runs in the photo. Leave out to go by which side looks longer. */
+  longSideVertical?: boolean,
 ): { width: number; height: number; longSidePx: number } {
   const sides = quadSides(quad);
-  const longSidePx = Math.max(sides.horizontal, sides.vertical);
+  const vertical = longSideVertical ?? sides.vertical > sides.horizontal;
+  // Seen at an angle, the side leaning away looks shorter than it is. Size the view from
+  // whichever side shows the sheet at the larger scale, so the other is not shrunk.
+  const longSidePx = vertical
+    ? Math.max(sides.vertical, sides.horizontal / shortOverLong)
+    : Math.max(sides.horizontal, sides.vertical / shortOverLong);
   const long = Math.max(1, Math.min(maxLongSide, Math.round(longSidePx)));
   const short = Math.max(1, Math.round(long * shortOverLong));
-  return sides.horizontal >= sides.vertical
-    ? { width: long, height: short, longSidePx }
-    : { width: short, height: long, longSidePx };
+  return vertical ? { width: short, height: long, longSidePx } : { width: long, height: short, longSidePx };
 }
 
 /**

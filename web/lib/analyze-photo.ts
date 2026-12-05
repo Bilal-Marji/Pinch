@@ -2,7 +2,7 @@
 // everything it needs to show out. The full photo is measured here on the device.
 
 import { REFERENCE, saltProfile, type SaltProfile } from "./calibration";
-import { estimate, flattenQuad, flattenedSize, measureSalt, quadIsUsable, type Quad, type Warning } from "./salt";
+import { estimate, estimateTilt, flattenQuad, flattenedSize, measureSalt, quadIsUsable, type Quad, type Warning } from "./salt";
 import type { CheckRequest, Verdict } from "./types";
 import { isBorderline, reductionPctFor, verdictFor } from "./verdict";
 
@@ -30,7 +30,9 @@ export type PhotoAnalysis = {
   coverage: number;
   grains: number;
   /** Things that make the reading less reliable, in plain words. Empty when all is well. */
-  notes: { code: Warning; text: string }[];
+  notes: { code: Warning | "angled"; text: string }[];
+  /** How far from straight above the photo was taken, in degrees. 0 is directly overhead. */
+  tiltDegrees: number;
   /** False until the tray test has been run for this salt and its numbers are in lib/calibration.ts. */
   calibrated: boolean;
   /** The salt profile the reading was worked out with. */
@@ -51,6 +53,10 @@ const NOTE_TEXT: Record<Warning, string> = {
 
 const ANALYSIS_LONG_SIDE = 2400; // px, the photo is shrunk to this before measuring
 const FLAT_LONG_SIDE = 1400; // px, largest size of the straight-on view
+/** Past this camera angle the reading is flagged as less certain: we calibrated from straight above. */
+const ANGLE_NOTE_DEGREES = 30;
+/** Past this angle the far side of the sheet is too squashed to count grains on. */
+const ANGLE_LIMIT_DEGREES = 60;
 const MIN_SQUARE_PX = 500; // px, the marked square's long side must be at least this big in the photo
 /** Colour that marks counted salt in the overlay picture: the red from DESIGN.md (#C8392D). */
 const OVERLAY_RGB = [200, 57, 45] as const;
@@ -87,7 +93,11 @@ export async function analyzePhoto(photo: PhotoInput): Promise<PhotoAnalysis> {
   // Straight-on view of the reference, long side matched to the long side the user marked.
   // It is never drawn larger than the square appears in the photo: enlarging would blur the
   // grains and make the reading depend on how far away the camera was.
-  const size = flattenedSize(corners, REFERENCE.shortSideM / REFERENCE.longSideM, FLAT_LONG_SIDE);
+  const tilt = estimateTilt(corners, REFERENCE.longSideM / REFERENCE.shortSideM);
+  if (tilt.degrees > ANGLE_LIMIT_DEGREES) {
+    throw new Error("This photo is too side-on to measure. Hold the phone more directly over the sheet, then retake.");
+  }
+  const size = flattenedSize(corners, REFERENCE.shortSideM / REFERENCE.longSideM, FLAT_LONG_SIDE, tilt.longSideVertical);
   if (size.longSidePx < MIN_SQUARE_PX) {
     throw new Error("The square is too small in the photo. Move closer so it fills most of the frame, then retake.");
   }
@@ -109,7 +119,16 @@ export async function analyzePhoto(photo: PhotoInput): Promise<PhotoAnalysis> {
     throw new Error("The grains are too small to count in this photo. Move closer, then retake.");
   }
   const referenceM2 = REFERENCE.longSideM * REFERENCE.shortSideM;
-  const est = estimate(m, referenceM2, salt.calibration);
+  const straightOn = estimate(m, referenceM2, salt.calibration);
+  // Seen from the side, each grain also shows its height, so it covers more of the picture.
+  // A salt with a measured sideViewGain is corrected for that; without one the reading is left as it is.
+  const sideView = 1 + (salt.sideViewGain ?? 0) * Math.tan((tilt.degrees * Math.PI) / 180);
+  const est = {
+    gramsPerM2: straightOn.gramsPerM2 / sideView,
+    low: straightOn.low / sideView,
+    high: straightOn.high / sideView,
+    gramsInRegion: straightOn.gramsInRegion / sideView,
+  };
   const verdict = verdictFor(est.gramsPerM2, m.grains < salt.minPieces ? 0 : m.coverage);
   const reductionPct = reductionPctFor(est.gramsPerM2);
 
@@ -142,7 +161,16 @@ export async function analyzePhoto(photo: PhotoInput): Promise<PhotoAnalysis> {
     borderline: verdict !== "no_salt" && isBorderline(est.low, est.high),
     coverage: m.coverage,
     grains: m.grains,
-    notes: m.warnings.map((code) => ({ code, text: NOTE_TEXT[code] })),
+    notes: [
+      ...m.warnings.map((code) => ({ code, text: NOTE_TEXT[code] })),
+      ...(tilt.degrees > ANGLE_NOTE_DEGREES
+        ? [{
+            code: "angled" as const,
+            text: `This photo was taken about ${Math.round(tilt.degrees / 5) * 5}° away from straight above. We calibrated from straight above, so this reading is less certain.`,
+          }]
+        : []),
+    ],
+    tiltDegrees: tilt.degrees,
     calibrated: salt.calibrated,
     salt: { id: salt.id, name: salt.name, description: salt.description, listedRate: salt.listedRate ?? null },
     overlayImage: overlay.toDataURL("image/jpeg", 0.85),
