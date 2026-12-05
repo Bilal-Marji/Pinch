@@ -47,6 +47,8 @@ export function ResultScreen() {
     const set = (s: State) => !cancelled && setState(s);
 
     async function run() {
+      // This screen's state survives navigation (cacheComponents), so clear the last result first.
+      set({ kind: "measuring" });
       // A demo link always shows the sample, even if a photo was taken earlier.
       const photo = isVerdict(demo) ? null : getCapturedPhoto();
       if (!photo && !isVerdict(demo)) return set({ kind: "no_photo" });
@@ -189,6 +191,14 @@ export function ResultScreen() {
         )}
         {!photoTaken && (
           <p className={cn(TYPE.caption, "text-muted-foreground")}>Sample result, not from your photo.</p>
+        )}
+        {m.saltName && (
+          <p className={cn(TYPE.caption, "text-muted-foreground")}>Salt: {m.saltName}</p>
+        )}
+        {m.saltName && m.calibrated === false && (
+          <p className={cn(TYPE.caption, "text-amber-text")}>
+            Estimate only: this salt hasn&apos;t had its own tray test yet, so the real amount could be quite different.
+          </p>
         )}
       </div>
 
