@@ -27,9 +27,9 @@ The 58 g/m² mark is the rate the Ontario study suggests for a moderate winter e
 
 1. The user opens the site on their phone and taps **Check my salt**.
 2. They take one photo of the salted pavement with the reference square in the frame.
-3. They tap the four corners of the reference square.
-4. In the browser, the app flattens the square to a top-down view, measures the share of the area covered by white salt, and converts it to grams per square metre using our calibration. If it finds almost no salt, the result is "No salt found" and the flow stops here.
-5. The app sends a reduced copy of the photo (location data removed) plus the numbers to `/api/check`. Claude confirms the photo is usable and writes a one-line verdict in plain words. Claude never estimates grams and does no arithmetic.
+3. They drag four handles onto the corners of the reference square.
+4. In the browser, the app flattens the square to a top-down view, measures the share of the area covered by white salt, and converts it to grams per square metre using our calibration. If it finds almost no salt, the result is "No salt found" and the flow stops here. If the photo can't be measured (crossed corners, the square too small in the photo, grains too small to count, or a large bright patch such as a heap of salt or a reflection), the user gets the reason and a Retake button instead of a number.
+5. The app sends a reduced copy of the photo (location data removed) plus the numbers to `/api/check`. Claude only judges whether the photo can be trusted (wet, snow, light surface, blurry, not pavement) and may add one short observation, such as salt piled in one spot. The verdict sentence and every number in it are written by the route, never by Claude. If Claude is slow or unavailable, the plain verdict sentence is shown.
 6. The result screen shows grams per m², the verdict and where that sits against the 58 and 90 g/m² marks.
 7. The map shows the user's location, the nearest Town catch basin and the creek watershed the spot is in, from `/api/nearby`.
 
@@ -59,7 +59,7 @@ The 58 g/m² mark is the rate the Ontario study suggests for a moderate winter e
 ## Screens
 
 1. **Start:** name, tagline, one-line explanation, **Check my salt** button, the scope note.
-2. **Photo:** camera or upload, then tap the four corners of the reference square. Retake if the AI says the photo isn't usable.
+2. **Photo:** camera or upload, then drag four handles onto the corners of the reference square. Retake if the measurement or the AI says the photo isn't usable.
 3. **Result:** grams per m², the verdict badge, a bar showing where the number sits against 58 and 90 g/m², Claude's one-line verdict and the source citation. A separate "No salt found" state with a retake button.
 4. **Map:** the user's spot, the nearest catch basin and the name of the creek watershed the spot is in. If the watershed is Sixteen Mile Creek or Fourteen Mile Creek, a note that Conservation Halton lists a monitoring site on that creek among those where at least one sample in a recent five-year period exceeded the provincial chloride guideline, with the source. If the spot is outside the mapped area, say so. Credit to Town of Oakville open data and Conservation Halton.
 5. **Sources:** every fact and link shown in the app.
@@ -86,7 +86,7 @@ Input (JSON):
 
 - `image`: JPEG, longest side 1024px or less, location data removed.
 - `verdict`: computed in the browser from the thresholds: `no_salt`, `within_rate`, `too_much` or `far_too_much`.
-- `reductionPct`: computed in the browser, the share of the salt above the 58 g/m² mark, rounded: `(gramsPerM2 - 58) / gramsPerM2 * 100`. It is 0 at or under 58. Claude repeats this number and never works out its own.
+- `reductionPct`: computed in the browser, the share of the salt above the 58 g/m² mark, rounded: `(gramsPerM2 - 58) / gramsPerM2 * 100`. It is 0 at or under 58. The route puts it into the sentence; Claude never sees or writes numbers.
 
 Output (JSON):
 
@@ -98,7 +98,9 @@ Output (JSON):
 }
 ```
 
-- If `usable` is false, `problem` says why in plain words (for example "The pavement looks wet" or "The reference square isn't fully in the photo") and `message` is null.
+- `message` is the route's verdict sentence, followed by Claude's optional observation (at most one short sentence; any reply containing a digit is dropped).
+- If `usable` is false, `problem` says why in plain words (for example "The pavement looks wet") and `message` is null.
+- No key, a timeout (12 s, no retry) or any API error: the route still answers 200 with the plain sentence.
 
 ### `GET /api/nearby?lat=43.45&lng=-79.68`
 
@@ -118,7 +120,7 @@ Output (JSON):
 ```
 
 - Catch basins: `PGIS_BULK/STM_CatchBasin/FeatureServer/0` on `maps.oakville.ca/oakgis/rest/services` (26,083 points, 26,071 in service; we keep the ones in service). `catchBasin` is null when none is within 300 m.
-- Creeks: the 25 named watershed areas at `Hosted/CH_Watersheds/FeatureServer/0` on the same server (name field `watershed_`). `creek` is the area the point falls inside, and is null outside the mapped area. A watershed has no single point, so there is no creek lat, lng or distance.
+- Creeks: the 25 named watershed areas at `Hosted/CH_Watersheds/FeatureServer/0` on the same server (name field `watershed_`). `creek` is the area the point falls inside, and is null outside the mapped area. The shoreline strip that belongs to no creek returns the name "Lake Ontario shoreline". A watershed has no single point, so there is no creek lat, lng or distance.
 - Do not use `Reach_Break_Streams` for names. Its `STREAM_NAME` field is empty in all 874 rows.
 - Wording: "this spot is in the Sixteen Mile Creek watershed". The answer comes from the watershed boundary, not from tracing the pipes, so never say which pipe or outlet the salt takes.
 - `chlorideNote` is null for any watershed other than Sixteen Mile Creek and Fourteen Mile Creek. Use the exact wording from the checked facts below.

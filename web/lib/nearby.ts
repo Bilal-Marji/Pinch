@@ -1,3 +1,4 @@
+import "server-only";
 import drains from "./data/drains.json";
 import watersheds from "./data/watersheds.json";
 import { createDrainLookup, type Watershed } from "./drainLookup";
