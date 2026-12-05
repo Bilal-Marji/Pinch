@@ -282,29 +282,94 @@ export function estimate(m: { areaLoad: number; volumeLoad: number }, regionM2: 
   return { gramsPerM2: g, low: g * (1 - cal.relError), high: g * (1 + cal.relError), gramsInRegion: g * regionM2 };
 }
 
-// ---------- Verdict: thresholds live here, never in the AI ----------
+// ---------- Flatten: turn the four marked corners into a straight-on view ----------
 
-/** Suggested rate for a moderate winter event (LSRCA, Friction and Parking Lots, 2020). We use it as a ceiling. */
-export const STORM_RATE = 58;
-/** Typical real-world parking-lot rate in the same bulletin. */
-export const TYPICAL_RATE = 90;
+export type Point = { x: number; y: number };
+/** Corners in this order: top left, top right, bottom right, bottom left. */
+export type Quad = [Point, Point, Point, Point];
 
-export type Verdict = 'no_salt' | 'within_rate' | 'too_much' | 'far_too_much';
-
-export function verdictFor(gramsPerM2: number, m: { grains: number; coverage: number }, minCoverage = 0.0005): Verdict {
-  if (m.grains < 5 || m.coverage < minCoverage) return 'no_salt';
-  if (gramsPerM2 <= STORM_RATE) return 'within_rate';
-  if (gramsPerM2 <= TYPICAL_RATE) return 'too_much';
-  return 'far_too_much';
+/** Solves an 8 by 8 linear system by elimination. Returns null when the corners are degenerate. */
+function solve(A: number[][], b: number[]): number[] | null {
+  const n = b.length;
+  const M = A.map((row, i) => [...row, b[i]]);
+  for (let c = 0; c < n; c++) {
+    let pivot = c;
+    for (let r = c + 1; r < n; r++) if (Math.abs(M[r][c]) > Math.abs(M[pivot][c])) pivot = r;
+    if (Math.abs(M[pivot][c]) < 1e-10) return null;
+    [M[c], M[pivot]] = [M[pivot], M[c]];
+    for (let r = 0; r < n; r++) {
+      if (r === c) continue;
+      const f = M[r][c] / M[c][c];
+      if (f === 0) continue;
+      for (let k = c; k <= n; k++) M[r][k] -= f * M[c][k];
+    }
+  }
+  return M.map((row, i) => row[n] / row[i]);
 }
 
-/** Share of the salt that sits above the storm rate, as a whole percent. */
-export function reductionPct(gramsPerM2: number): number {
-  if (!(gramsPerM2 > STORM_RATE)) return 0;
-  return Math.round(((gramsPerM2 - STORM_RATE) / gramsPerM2) * 100);
+/** Twice the signed area of the quad. Its sign tells which way the corners run. */
+function signedArea2(q: Quad): number {
+  let a = 0;
+  for (let i = 0; i < 4; i++) { const p = q[i], n = q[(i + 1) % 4]; a += p.x * n.y - n.x * p.y; }
+  return a;
 }
 
-/** True when the estimate's range crosses a threshold, so the verdict is a close call. */
-export function isBorderline(e: Estimate): boolean {
-  return [STORM_RATE, TYPICAL_RATE].some((t) => e.low <= t && e.high > t);
+/** True when the four corners make a proper four-sided shape with no crossing or folded edges. */
+export function quadIsUsable(q: Quad, minAreaPx = 2500): boolean {
+  const sign = Math.sign(signedArea2(q));
+  if (sign === 0 || Math.abs(signedArea2(q)) / 2 < minAreaPx) return false;
+  for (let i = 0; i < 4; i++) {
+    const a = q[i], b = q[(i + 1) % 4], c = q[(i + 2) % 4];
+    const cross = (b.x - a.x) * (c.y - b.y) - (b.y - a.y) * (c.x - b.x);
+    if (Math.sign(cross) !== sign) return false;
+  }
+  return true;
+}
+
+/** Average length of the top and bottom edges, and of the left and right edges, in photo pixels. */
+export function quadSides(q: Quad): { horizontal: number; vertical: number } {
+  const d = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.y - b.y);
+  return { horizontal: (d(q[0], q[1]) + d(q[3], q[2])) / 2, vertical: (d(q[0], q[3]) + d(q[1], q[2])) / 2 };
+}
+
+/**
+ * Redraws the area inside the four corners as a straight-on rectangle of outW by outH pixels,
+ * so a photo taken at an angle measures the same as one taken from directly above.
+ */
+export function flattenQuad(img: Rgba, quad: Quad, outW: number, outH: number): Rgba {
+  if (!quadIsUsable(quad)) throw new Error('The four corners do not make a usable shape.');
+  const dst: [number, number][] = [[0, 0], [outW, 0], [outW, outH], [0, outH]];
+  const A: number[][] = [], b: number[] = [];
+  for (let i = 0; i < 4; i++) {
+    const [X, Y] = dst[i];
+    const { x, y } = quad[i];
+    A.push([X, Y, 1, 0, 0, 0, -X * x, -Y * x]); b.push(x);
+    A.push([0, 0, 0, X, Y, 1, -X * y, -Y * y]); b.push(y);
+  }
+  const h = solve(A, b);
+  if (!h) throw new Error('The four corners do not make a usable shape.');
+
+  const src = img.data, sw = img.width, sh = img.height;
+  const out = new Uint8ClampedArray(outW * outH * 4);
+  for (let y = 0; y < outH; y++) {
+    const Y = y + 0.5;
+    for (let x = 0; x < outW; x++) {
+      const X = x + 0.5;
+      const wgt = h[6] * X + h[7] * Y + 1;
+      const sx = clamp((h[0] * X + h[1] * Y + h[2]) / wgt - 0.5, 0, sw - 1);
+      const sy = clamp((h[3] * X + h[4] * Y + h[5]) / wgt - 0.5, 0, sh - 1);
+      const x0 = Math.floor(sx), y0 = Math.floor(sy);
+      const x1 = Math.min(sw - 1, x0 + 1), y1 = Math.min(sh - 1, y0 + 1);
+      const tx = sx - x0, ty = sy - y0;
+      const p00 = (y0 * sw + x0) * 4, p01 = (y0 * sw + x1) * 4, p10 = (y1 * sw + x0) * 4, p11 = (y1 * sw + x1) * 4;
+      const o = (y * outW + x) * 4;
+      for (let c = 0; c < 3; c++) {
+        const top = src[p00 + c] * (1 - tx) + src[p01 + c] * tx;
+        const bot = src[p10 + c] * (1 - tx) + src[p11 + c] * tx;
+        out[o + c] = top * (1 - ty) + bot * ty;
+      }
+      out[o + 3] = 255;
+    }
+  }
+  return { data: out, width: outW, height: outH };
 }
