@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { measureSalt, bestCalibration, fitCalibration, estimate, flattenQuad, quadIsUsable } from '../salt.ts';
+import { measureSalt, bestCalibration, fitCalibration, estimate, flattenQuad, flattenedSize, quadIsUsable } from '../salt.ts';
 import { verdictFor, reductionPctFor, isBorderline } from '../verdict.ts';
 import { createDrainLookup } from '../drainLookup.ts';
                                                               
@@ -168,4 +168,26 @@ test('drain and watershed lookup on known places', () => {
   const toronto = lookup(43.6534, -79.3841);
   assert.equal(toronto.drain, null); assert.equal(toronto.creek, null);
   assert.throws(() => lookup(NaN, 1));
+});
+
+test('the straight-on view is never larger than the square appears in the photo', () => {
+  const small = flattenedSize([{ x: 100, y: 100 }, { x: 700, y: 100 }, { x: 700, y: 550 }, { x: 100, y: 550 }], 0.75, 1400);
+  assert.deepEqual({ w: small.width, h: small.height }, { w: 600, h: 450 });
+  const big = flattenedSize([{ x: 0, y: 0 }, { x: 3000, y: 0 }, { x: 3000, y: 2250 }, { x: 0, y: 2250 }], 0.75, 1400);
+  assert.deepEqual({ w: big.width, h: big.height }, { w: 1400, h: 1050 });
+  const tall = flattenedSize([{ x: 0, y: 0 }, { x: 600, y: 0 }, { x: 600, y: 800 }, { x: 0, y: 800 }], 0.75, 1400);
+  assert.deepEqual({ w: tall.width, h: tall.height }, { w: 600, h: 800 });
+});
+
+test('a heap of salt is flagged instead of being read as a small amount', () => {
+  const s = scene({ n: 40, seed: 23 });
+  paint(s.img, 700, 500, 880, 680, [240, 240, 240]);
+  const m = measureSalt(s.img);
+  assert.ok(m.warnings.includes('bright_patch'));
+  assert.ok(m.coverage < 0.01, 'the heap itself is not counted, which is why the app must ask for a retake');
+});
+
+test('grains too small to count are flagged', () => {
+  const m = measureSalt(scene({ n: 400, seed: 24, rMin: 1.2, rMax: 1.4 }).img);
+  assert.ok(m.warnings.includes('grains_too_small'), JSON.stringify({ w: m.warnings, median: m.medianGrainPx, grains: m.grains }));
 });

@@ -10,6 +10,7 @@ import { STORM_RATE_G_PER_M2 } from "@/lib/verdict";
 // If Claude is slow, down or not configured, the reading still stands: the route
 // answers with the plain verdict and no observation.
 
+// One attempt of up to 12 s, plus at most one more without the fallback option: 24 s worst case.
 export const maxDuration = 30;
 
 const MODEL = process.env.PINCH_MODEL ?? "claude-opus-5-5";
@@ -87,7 +88,7 @@ function readBody(raw: unknown): CheckRequest | string {
 
 async function judgePhoto(image: string): Promise<PhotoJudgement | null> {
   if (!process.env.ANTHROPIC_API_KEY) return null;
-  const client = new Anthropic({ timeout: 15_000, maxRetries: 1 });
+  const client = new Anthropic({ timeout: 12_000, maxRetries: 0 });
   const base = {
     model: MODEL,
     max_tokens: 4000,
