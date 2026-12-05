@@ -8,40 +8,42 @@ Salt smarter for greener communities.
 
 ## One-sentence pitch
 
-Pinch is a phone tool that tells the person salting a walkway, from one photo, whether they put down too much salt, and shows the storm drain and creek that salt will wash into.
+Pinch is a phone tool that tells the person salting a walkway, from one photo, whether they put down too much salt, and shows the nearest storm drain and which creek's watershed they are standing in.
 
 ## User and buyer
 
 - **User:** the person holding the salt scoop: a school custodian, a store manager, a small snow contractor.
 - **Buyer:** the property manager or contractor who pays for the salt.
 - **Not a user:** pedestrians.
-- **Who pays, and why:** they save on salt. We do not pitch the photo as a legal record. At least four apps already sell that, and a saved "too little" result would be evidence against our user.
+- **Who pays, and why:** they save on salt. The Ontario study we cite works one example: a 15 hectare parking lot going from 87 to 58 g/m² uses 304 fewer tonnes a season and saves $30,400 at $100 a tonne. We do not pitch the photo as a legal record. At least four apps already sell that, and a saved "too little" result would be evidence against our user.
 
 ## Scope (say this in the pitch)
 
 Bare, dry, dark pavement only: salting ahead of a storm. Not snow, wet ground or light concrete.
+
+The 58 g/m² mark is the rate the Ontario study suggests for a moderate winter event, with snow already on the ground. We use it as a ceiling: on bare pavement, anything above the full storm rate is too much. We do not call any amount "the right amount".
 
 ## Core flow
 
 1. The user opens the site on their phone and taps **Check my salt**.
 2. They take one photo of the salted pavement with the reference square in the frame.
 3. They tap the four corners of the reference square.
-4. In the browser, the app flattens the square to a top-down view, measures the share of the area covered by white salt, and converts it to grams per square metre using our calibration.
-5. The app sends a small copy of the photo (location data removed) plus the number to `/api/check`. Claude confirms the photo is usable and writes a one-line verdict in plain words. Claude never estimates grams.
-6. The result screen shows grams per m², the verdict and where that sits against the benchmark.
-7. The map shows the user's location, the nearest Town catch basin and the nearest named creek, from `/api/nearby`.
+4. In the browser, the app flattens the square to a top-down view, measures the share of the area covered by white salt, and converts it to grams per square metre using our calibration. If it finds almost no salt, the result is "No salt found" and the flow stops here.
+5. The app sends a reduced copy of the photo (location data removed) plus the numbers to `/api/check`. Claude confirms the photo is usable and writes a one-line verdict in plain words. Claude never estimates grams and does no arithmetic.
+6. The result screen shows grams per m², the verdict and where that sits against the 58 and 90 g/m² marks.
+7. The map shows the user's location, the nearest Town catch basin and the creek watershed the spot is in, from `/api/nearby`.
 
 ## Decisions
 
 | Decision | Choice |
 | --- | --- |
 | Name | Pinch |
-| Salt rate source | Ontario, LSRCA parking-lot study only. We never show the Minnesota numbers. |
-| Verdict thresholds | Up to 58 g/m²: about right. Over 58 to 90: too much. Over 90: far too much. Thresholds live in code, not in the AI. |
-| Estimator | Share of the reference area covered by salt, calibrated against weighed samples. Not grain counting, because grains overlap at high amounts. |
-| Where the estimate runs | In the browser. The full photo never leaves the phone. |
+| Salt rate source | Ontario, LSRCA parking-lot bulletin only. We never show the Minnesota numbers. |
+| Verdict thresholds | Under the minimum coverage: no salt found. Up to 58 g/m²: within the storm rate. Over 58 to 90: too much. Over 90: far too much. Thresholds live in code, not in the AI. The minimum coverage is set at the 11:15 kill test. |
+| Estimator | Share of the reference area covered by salt, calibrated against weighed samples. Not grain counting, because grains overlap at high amounts. The calibration only holds for the kind of salt we calibrated with. |
+| Where the estimate runs | The measurement runs in the browser on the full photo. Only a reduced copy (longest side 1024px, location data removed) goes to Claude for the usability check. We store nothing. Do not say the photo never leaves the phone. |
 | AI provider | Claude API (Moeen's credit). This overrides "Gemini or OpenAI" in CLAUDE.md. |
-| Workshop we implement | EMKAL (owning your data): estimation on the device, location data stripped before upload, no accounts, nothing stored. |
+| Workshop we implement | EMKAL (owning your data): measurement on the device, location data stripped before upload, no accounts, nothing stored by us. Risk: the workshop is at 3:30, after the 3:15 freeze. We build these before the freeze, then check after the workshop that our claim matches what it taught. Only wording changes after that. |
 | Reference object | Demo: the dark tray itself, with its size measured. Real use: a fixed-size square frame on the pavement. Final size set at the 11:15 kill test. |
 
 ## What we're cutting
@@ -49,16 +51,17 @@ Bare, dry, dark pavement only: salting ahead of a storm. Not snow, wet ground or
 - Snow, wet pavement and light concrete
 - Accounts, history and a photo log (and any "legal protection" framing)
 - Anything for pedestrians
-- Live chloride numbers per creek, salt prices and savings figures (not verified)
+- Live chloride numbers per creek, salt prices, and any savings figure other than the study's worked example
 - Geotab data and collision data (none is open to us)
-- Grain counting and any grams estimate from the AI
+- Grain counting, and any grams estimate or arithmetic from the AI
+- Live queries to the Town's map server while the app runs (the data is bundled)
 
 ## Screens
 
 1. **Start:** name, tagline, one-line explanation, **Check my salt** button, the scope note.
 2. **Photo:** camera or upload, then tap the four corners of the reference square. Retake if the AI says the photo isn't usable.
-3. **Result:** grams per m², the verdict badge, a bar showing where the number sits against 58 and 90 g/m², Claude's one-line verdict and the source citation.
-4. **Map:** the user's spot, the nearest catch basin and the nearest creek. If the creek is Sixteen Mile or Fourteen Mile, a note that Conservation Halton lists that spot as over the chloride guideline, with the source. Credit to Town of Oakville open data.
+3. **Result:** grams per m², the verdict badge, a bar showing where the number sits against 58 and 90 g/m², Claude's one-line verdict and the source citation. A separate "No salt found" state with a retake button.
+4. **Map:** the user's spot, the nearest catch basin and the name of the creek watershed the spot is in. If the watershed is Sixteen Mile Creek or Fourteen Mile Creek, a note that Conservation Halton lists that creek as over the chloride guideline at one monitoring spot, with the source. If the spot is outside the mapped area, say so. Credit to Town of Oakville open data and Conservation Halton.
 5. **Sources:** every fact and link shown in the app.
 
 ## API routes
@@ -67,7 +70,7 @@ All routes live in `web/app/api/`. The Claude key is only read on the server.
 
 ### `POST /api/check`
 
-Checks the photo and writes the verdict text.
+Checks the photo and writes the verdict text. Not called when the browser's result is `no_salt`.
 
 Input (JSON):
 
@@ -76,12 +79,14 @@ Input (JSON):
   "image": "data:image/jpeg;base64,...",
   "gramsPerM2": 74.2,
   "coverage": 0.081,
-  "verdict": "too_much"
+  "verdict": "too_much",
+  "reductionPct": 22
 }
 ```
 
 - `image`: JPEG, longest side 1024px or less, location data removed.
-- `verdict`: computed in the browser from the thresholds: `about_right`, `too_much` or `far_too_much`.
+- `verdict`: computed in the browser from the thresholds: `no_salt`, `within_rate`, `too_much` or `far_too_much`.
+- `reductionPct`: computed in the browser, the share of the salt above the 58 g/m² mark, rounded: `(gramsPerM2 - 58) / gramsPerM2 * 100`. It is 0 at or under 58. Claude repeats this number and never works out its own.
 
 Output (JSON):
 
@@ -89,7 +94,7 @@ Output (JSON):
 {
   "usable": true,
   "problem": null,
-  "message": "About 74 g per square metre. That is more than the 58 g Ontario's study uses as its benchmark, so you could use about a fifth less next time."
+  "message": "About 74 g per square metre. That is over the 58 g the Ontario study suggests for a moderate storm, so you could use about 22% less next time."
 }
 ```
 
@@ -97,45 +102,48 @@ Output (JSON):
 
 ### `GET /api/nearby?lat=43.45&lng=-79.68`
 
-Finds the nearest catch basin and named creek from Town of Oakville open data (`maps.oakville.ca/oakgis/rest/services`, no key, `outSR=4326`).
+Finds the nearest catch basin and the creek watershed the point is in. The data is downloaded once and bundled in `web/lib/data/`, so the route makes no outside calls and still works if the Town's server is slow on demo day.
 
 Output (JSON):
 
 ```json
 {
-  "catchBasin": { "id": "CB-12345", "lat": 43.4501, "lng": -79.6803, "distanceM": 38 },
+  "catchBasin": { "lat": 43.4501, "lng": -79.6803, "distanceM": 38 },
   "creek": {
     "name": "Sixteen Mile Creek",
-    "lat": 43.452,
-    "lng": -79.69,
-    "distanceM": 410,
     "chlorideNote": "Conservation Halton lists Sixteen Mile Creek at Speers Rd as over the chloride guideline.",
     "source": "https://www.conservationhalton.ca/wp-content/uploads/2024/07/Watershed-Based-Resource-Management-Strategy-Web.pdf"
   }
 }
 ```
 
-- Catch basins: `PGIS_BULK/STM_CatchBasin/FeatureServer/0` (26,083 points). Query a small box around the point, then pick the closest.
-- Creeks: `Reach_Break_Streams` under `PGIS_BULK`. The Town publishes no catchment areas, so "your creek" means the nearest named stream. Say "nearest creek", never "drains to".
-- `chlorideNote` is null for any creek other than the two Conservation Halton names.
+- Catch basins: `PGIS_BULK/STM_CatchBasin/FeatureServer/0` on `maps.oakville.ca/oakgis/rest/services` (26,083 points, 26,071 in service; we keep the ones in service). `catchBasin` is null when none is within 300 m.
+- Creeks: the 25 named watershed areas at `Hosted/CH_Watersheds/FeatureServer/0` on the same server (name field `watershed_`). `creek` is the area the point falls inside, and is null outside the mapped area. A watershed has no single point, so there is no creek lat, lng or distance.
+- Do not use `Reach_Break_Streams` for names. Its `STREAM_NAME` field is empty in all 874 rows.
+- Wording: "this spot is in the Sixteen Mile Creek watershed". The answer comes from the watershed boundary, not from tracing the pipes, so never say which pipe or outlet the salt takes.
+- `chlorideNote` is null for any watershed other than Sixteen Mile Creek and Fourteen Mile Creek.
+- The watershed areas are public on the Town's map server, but we have not confirmed they are in its open data catalogue. Credit both the Town of Oakville and Conservation Halton on screen.
 
 ## Checked facts we can show (cite on screen)
 
-- No app or paper found that estimates salt amount from a photo.
-- Ontario parking-lot benchmark of 58 g/m², with contractors observed near 90 g/m²: https://lsrca.on.ca/wp-content/uploads/2023/07/Friction-and-Parking-Lots.pdf
+- 58 g/m² (13 lb per 1,000 sq ft) "has been suggested as being a reasonable rate to use for 'moderate' winter events", and typical real-world parking-lot rates "tended to be closer to 90 g/m², and are often much higher": LSRCA, Friction and Parking Lots, Technical Bulletin Volume 3, September 2020, https://lsrca.on.ca/wp-content/uploads/2023/07/Friction-and-Parking-Lots.pdf
+- Same bulletin, Table 2: a 15 hectare lot over 70 applications uses 913 tonnes of salt a season at 87 g/m² and 609 tonnes at 58 g/m², a saving of $30,400 at $100 a tonne. Always show it as the study's example, with the lot size.
 - Conservation Halton names Sixteen Mile Creek at Speers Rd and Fourteen Mile Creek at Lakeshore Rd as over the chloride guideline: https://www.conservationhalton.ca/wp-content/uploads/2024/07/Watershed-Based-Resource-Management-Strategy-Web.pdf
-- Town of Oakville catch basins (26,083) and streams: https://maps.oakville.ca/oakgis/rest/services
+- Town of Oakville catch basins (26,071 in service) and Conservation Halton watershed areas: https://maps.oakville.ca/oakgis/rest/services
+- Iroquois Ridge High School is inside the Sixteen Mile Creek watershed area (checked against the bundled data).
 
-Do not state as fact: chloride mg/L per creek, how salt contracts are billed, any price or savings figure.
+Pitch only, never on screen: we searched and could not find an app or paper that estimates salt amount from a photo. Say "we couldn't find one", not "none exists".
+
+Do not state as fact: chloride mg/L per creek, how salt contracts are billed, any price or savings figure other than the study's example above.
 
 ## Who owns what
 
 | Person | Role | Owns |
 | --- | --- | --- |
 | Bilal | Integrator: GitHub and backend setup | The repo, `main`, PR reviews and merges, the stack, Vercel, env vars, the Claude connection, this file. Audits all code before merge. Calls the 1:30 checkpoint. |
-| Moeen | Builder | The estimator and calibration (`web/lib/`), API routes (`web/app/api/`), Claude prompts, map data queries |
+| Moeen | Builder and pitch | The estimator and calibration (`web/lib/`), bundled map data (`web/lib/data/`), API routes (`web/app/api/`), Claude prompts. Also the pitch script, slides and the Devpost write-up, starting at 2:00. |
 | Nathan | UI and design | `DESIGN.md`, every screen (`web/app/` pages), components (`web/components/`). Approves anything visual. Runs the 3:15 design check. |
-| To be decided | Pitch | The pitch script, slides, the custodian's name and quote, the Devpost write-up |
+| All three | Errands | Road salt, a dark tray, a kitchen scale, and the custodian's name and quote. |
 
 Shared files (`package.json`, `next.config.*`, `web/app/globals.css`, `.env.example`, this file) change only through Bilal.
 
@@ -154,6 +162,8 @@ Shared files (`package.json`, `next.config.*`, `web/app/globals.css`, `.env.exam
 | **1:30** | The core flow works on the live Vercel site, on a phone: photo, grams per m², verdict, map with real Town data. If not, cut scope now. |
 | **3:15** | Feature freeze. Demo path locked, backup video recorded. Only bug fixes after this. |
 | **5:15** | Submitted (deadline 5:30). Pitch rehearsed twice. |
+
+Kill test notes: a kitchen scale reads to 1 g, and 58 g/m² on a 30 by 40 cm tray is only 7 g. Use about 5 g, 10 g and 20 g so each photo lands in a different verdict band. Calibrate with the same salt we will demo with.
 
 ## Demo
 
