@@ -1,21 +1,69 @@
 import type { Calibration } from "./salt";
 
-// NOT YET CALIBRATED. These numbers are replaced by the output of the tray test
-// (weighed salt photographed on the demo tray). Until then `k` is a physics estimate:
-// a 3 mm grain of rock salt (2.16 g/cm3) weighs about 6,500 g for every square metre it covers.
-export const CALIBRATED = false;
-
-export const CALIBRATION: Calibration = {
-  model: "area",
-  k: 6500,
-  relError: 0.3,
-  samples: 0,
-  salt: "rock salt (estimate, not yet calibrated)",
-  date: "2026-12-05",
+/**
+ * One kind of salt the app can measure. Grain size and shape differ between products, so
+ * each one needs its own calibration from the tray test (weighed amounts photographed on
+ * the reference sheet). A salt is only offered as measured once `calibrated` is true.
+ */
+export type SaltProfile = {
+  id: string;
+  /** Name shown to the user. */
+  name: string;
+  /** One line saying what the product is, for the picker and the result. */
+  description: string;
+  /** A spreading rate published for this exact product, when one exists, with where it comes from. */
+  listedRate?: { gramsPerM2: number; label: string; href: string };
+  /** False while the numbers below are estimates and no tray test has been done for it. */
+  calibrated: boolean;
+  calibration: Calibration;
+  /** Fewer pieces than this in the square reads as "no salt". Coarse salt needs a low number. */
+  minPieces: number;
+  /** Salt is white or grey; pieces more colourful than this are ignored. Raise it for dyed salt. */
+  maxChroma: number;
+  /** Brightness step above the pavement that counts as salt. Tuned in the tray test. */
+  sensitivity: number;
 };
 
-/** Inside size of the reference the user marks with the four corners: the demo tray. */
-export const REFERENCE = { longSideM: 0.4, shortSideM: 0.3 };
+// To add a salt: run the tray test with it, then paste the calibration it prints here
+// and set `calibrated` to true. Until then `k` is a physics estimate (grain size times
+// the density of rock salt, 2.16 g/cm3) and the app says the reading is uncalibrated.
+// Screens should only offer salts where `calibrated` is true, once at least one is.
+export const SALTS: SaltProfile[] = [
+  {
+    id: "iceshield",
+    name: "ICESHIELD Premium ice melter",
+    // Tillsonbrands safety data sheet (2017): "Other Identifiers: Sodium Chloride, Rock Salt".
+    description: "Rock salt with calcium magnesium acetate added",
+    listedRate: {
+      // 44 lb is 19,958 g and 10,000 sq ft is 929 m2: 21.5 g/m2. The maker publishes no rate.
+      gramsPerM2: 21.5,
+      label: "A retailer lists coverage of 10,000 sq ft per 44 lb bag",
+      href: "https://www.siteone.ca/en/iceshield-ice-shield-premium-ice-melter-w-cma-20-kg/p/463134",
+    },
+    calibrated: false,
+    calibration: { model: "area", k: 6500, relError: 0.3, samples: 0, salt: "ICESHIELD Premium ice melter (estimate, not yet calibrated)", date: "2026-12-05" },
+    minPieces: 5,
+    maxChroma: 70,
+    sensitivity: 40,
+  },
+  {
+    id: "plain-rock-salt",
+    name: "Plain rock salt",
+    description: "Not measured yet: it needs its own tray test",
+    calibrated: false,
+    calibration: { model: "area", k: 6500, relError: 0.3, samples: 0, salt: "plain rock salt (estimate, not yet calibrated)", date: "2026-12-05" },
+    minPieces: 5,
+    maxChroma: 70,
+    sensitivity: 40,
+  },
+];
 
-/** Brightness step above the pavement that counts as salt. Tuned in the tray test. */
-export const SENSITIVITY = 40;
+export const DEFAULT_SALT_ID = "iceshield";
+
+/** The profile for an id, or the default one when the id is missing or unknown. */
+export function saltProfile(id?: string | null): SaltProfile {
+  return SALTS.find((s) => s.id === id) ?? SALTS.find((s) => s.id === DEFAULT_SALT_ID) ?? SALTS[0];
+}
+
+/** Inside size of the reference the user marks with the four corners: half a sheet of black construction paper. */
+export const REFERENCE = { longSideM: 0.558, shortSideM: 0.355 };

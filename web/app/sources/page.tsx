@@ -4,8 +4,8 @@ import { cn } from "@/lib/utils";
 
 export const metadata: Metadata = { title: "Sources · Pinch" };
 
-// Only facts from "Checked facts" in docs/idea.md, in their checked wording.
-// Not yet here: the 5 litres per gram figure (still to be confirmed).
+// Only facts from "Checked facts" in docs/idea.md, in their checked wording, plus the two
+// about the salt used in our demo (read from the maker's data sheet and a retailer's listing).
 const SOURCES: { fact: string; source: string; href: string }[] = [
   {
     fact: "58 g/m² is the rate suggested for a moderate winter event. Real parking-lot rates were closer to 90 g/m², and often much higher. Pinch uses 58 as a ceiling, not a target.",
@@ -21,6 +21,21 @@ const SOURCES: { fact: string; source: string; href: string }[] = [
     fact: "At Fourteen Mile Creek at Lakeshore Rd and Sixteen Mile Creek Main Branch at Speers Rd, at least one sample in a recent five-year period exceeded the provincial chloride guideline.",
     source: "Conservation Halton, Watershed-Based Resource Management Strategy (draft), page 35",
     href: "https://www.conservationhalton.ca/wp-content/uploads/2024/07/Watershed-Based-Resource-Management-Strategy-Web.pdf",
+  },
+  {
+    fact: "The Canadian guideline for chloride to protect freshwater life is 120 mg/L over the long term. Salt is 60.7% chloride by weight, so by our own arithmetic 1 g of salt brings about 5 litres of fresh water to that level.",
+    source: "Canadian Council of Ministers of the Environment, chloride guideline (2011)",
+    href: "https://ccme.ca/en/chemical/28",
+  },
+  {
+    fact: "ICESHIELD Premium ice melter, the salt in our demo, is sodium chloride (rock salt) with calcium magnesium acetate and an organic blend added. The maker does not publish the amounts of each.",
+    source: "Tillsonbrands, ICE SHIELD safety data sheet (2017)",
+    href: "https://tillsonbrands.com/wp-content/uploads/2018/08/IceShield_SDS_2017_FINAL.pdf",
+  },
+  {
+    fact: "The maker's product page, data sheet and sell sheet give no spreading rate. One retailer lists coverage of 10,000 sq ft per 44 lb bag, which works out to about 21 g/m².",
+    source: "SiteOne Canada, Ice Shield Premium Ice Melter w/ CMA 20 kg",
+    href: "https://www.siteone.ca/en/iceshield-ice-shield-premium-ice-melter-w-cma-20-kg/p/463134",
   },
   {
     fact: "The Town says salt is less effective below -10°C, and that the use of salt has adverse environmental impacts.",
