@@ -1,4 +1,6 @@
 import type { Metadata } from "next";
+import { AccuracyCard } from "@/components/accuracy-card";
+import { PrivacyCard } from "@/components/privacy-card";
 import { Screen, TYPE } from "@/components/screen";
 import { cn } from "@/lib/utils";
 
@@ -43,6 +45,11 @@ const SOURCES: { fact: string; source: string; href: string }[] = [
     href: "https://www.oakville.ca/transportation-roads/roads-sidewalks/snow-clearing/",
   },
   {
+    fact: "The Town's advice to residents: after a snowfall, salt should only be used once snow has been removed, and only on areas needed to ensure safety.",
+    source: "Town of Oakville, Snow clearing",
+    href: "https://www.oakville.ca/transportation-roads/roads-sidewalks/snow-clearing/",
+  },
+  {
     fact: "Heavy use of road salt can damage vegetation.",
     source: "Environment and Climate Change Canada, Road salts FAQ",
     href: "https://www.canada.ca/en/environment-climate-change/services/pollutants/road-salts/frequently-asked-questions.html",
@@ -73,6 +80,8 @@ export default function SourcesPage() {
         Every fact in the app comes from one of these. We measure on your phone
         and store nothing.
       </p>
+      <AccuracyCard />
+      <PrivacyCard />
       <ul className="surface mb-8 flex flex-col divide-y divide-border px-4">
         {SOURCES.map((s) => (
           <li key={s.fact} className="flex flex-col gap-1 py-3.5">

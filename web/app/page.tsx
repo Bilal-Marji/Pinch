@@ -37,6 +37,14 @@ export default function StartScreen() {
             ))}
           </ol>
         </section>
+
+        <p className="px-1 text-[17px] leading-6 text-muted-foreground">
+          Not salted yet?{" "}
+          <Link href="/plan" className="text-link underline underline-offset-2">
+            Work out how much to use
+          </Link>
+          .
+        </p>
       </div>
 
       <div className="px-3 pt-6 pb-[max(14px,env(safe-area-inset-bottom))]">

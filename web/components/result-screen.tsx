@@ -15,6 +15,7 @@ import { clearCapturedPhoto, getCapturedPhoto } from "./photo-store";
 import { RateBar } from "./rate-bar";
 import { reducePhoto } from "./reduce-photo";
 import { PRIMARY_BUTTON, SECONDARY_BUTTON, Screen, TYPE } from "./screen";
+import { ResultEvidence, SheetGrams } from "./result-evidence";
 import { VerdictBadge } from "./verdict-badge";
 
 type State =
@@ -193,6 +194,7 @@ export function ResultScreen() {
               `likely ${Math.round(m.lowGramsPerM2!)} to ${Math.round(m.highGramsPerM2!)} g per m²${m.borderline ? ", a close call" : ""}`}
           </p>
         )}
+        <SheetGrams m={m} />
         {!photoTaken && (
           <p className={cn(TYPE.caption, "text-muted-foreground")}>Sample result, not from your photo.</p>
         )}
@@ -241,6 +243,8 @@ export function ResultScreen() {
           </ul>
         )}
       </section>
+
+      <ResultEvidence m={m} />
 
       {m.overlayImage && (
         <section aria-label="What we counted" className="surface flex flex-col gap-2.5 p-3 pb-3.5">

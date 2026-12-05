@@ -1,0 +1,109 @@
+"use client";
+
+import Link from "next/link";
+import { useId, useState } from "react";
+import { buttonVariants } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { DEFAULT_SALT_ID, saltProfile } from "@/lib/calibration";
+import { stormAmountGrams, short, whole } from "@/lib/impact";
+import { cn } from "@/lib/utils";
+import { RATE_SOURCE, STORM_RATE_G_PER_M2 } from "@/lib/verdict";
+import { PRIMARY_BUTTON, Screen, TYPE } from "./screen";
+
+/** 1160 g -> "1.2" and "kg", 580 g -> "580" and "g". Tonnes above 1,000 kg. */
+function figure(grams: number): string {
+  if (grams >= 1_000_000) return short(grams / 1_000_000);
+  return grams >= 1000 ? short(grams / 1000) : whole(grams);
+}
+function unit(grams: number): string {
+  if (grams >= 1_000_000) return "tonnes";
+  return grams >= 1000 ? "kg" : "g";
+}
+const amount = (grams: number) => `${figure(grams)} ${unit(grams)}`;
+
+const toMetres = (text: string) => {
+  const n = Number(text.replace(",", "."));
+  return Number.isFinite(n) && n > 0 && n <= 1000 ? n : 0;
+};
+
+// Before you salt: the most a moderate storm needs for an area this size.
+export function PlanScreen() {
+  const lengthId = useId();
+  const widthId = useId();
+  const [length, setLength] = useState("");
+  const [width, setWidth] = useState("");
+
+  const area = toMetres(length) * toMetres(width);
+  const storm = stormAmountGrams(area, STORM_RATE_G_PER_M2);
+  const salt = saltProfile(DEFAULT_SALT_ID);
+  const listed = salt.listedRate ? stormAmountGrams(area, salt.listedRate.gramsPerM2) : 0;
+
+  return (
+    <Screen
+      back="/"
+      actions={
+        <Link href="/photo" className={cn(buttonVariants(), PRIMARY_BUTTON)}>
+          Check what I put down
+        </Link>
+      }
+    >
+      <h1 className={TYPE.title}>How much should I use?</h1>
+      <p className={cn(TYPE.body, "text-muted-foreground")}>
+        Enter the size of the area you&apos;re about to salt. We work out the most a moderate storm needs.
+      </p>
+
+      <div className="grid grid-cols-2 gap-3">
+        <label htmlFor={lengthId} className="flex flex-col gap-1.5">
+          <span className={TYPE.label}>Length in metres</span>
+          <Input
+            id={lengthId}
+            inputMode="decimal"
+            placeholder="20"
+            value={length}
+            onChange={(e) => setLength(e.target.value)}
+          />
+        </label>
+        <label htmlFor={widthId} className="flex flex-col gap-1.5">
+          <span className={TYPE.label}>Width in metres</span>
+          <Input
+            id={widthId}
+            inputMode="decimal"
+            placeholder="1.5"
+            value={width}
+            onChange={(e) => setWidth(e.target.value)}
+          />
+        </label>
+      </div>
+
+      {area > 0 ? (
+        <section aria-label="The amount" aria-live="polite" className="surface flex flex-col gap-3 p-5 pt-6">
+          <p className="flex flex-wrap items-baseline gap-x-2.5">
+            <span className={TYPE.figure}>{figure(storm)}</span>
+            <span className="text-[22px] leading-7 text-muted-foreground">{unit(storm)} at most</span>
+          </p>
+          <p className={TYPE.body}>
+            That covers {short(area)} m² at {STORM_RATE_G_PER_M2} g per m², the rate an Ontario study suggests for
+            a moderate winter storm. The same study found that more salt does not make the pavement safer.
+          </p>
+          {listed > 0 && (
+            <p className={TYPE.body}>
+              For {salt.name}, a retailer&apos;s listed coverage works out to less: about {amount(listed)} for this
+              area.
+            </p>
+          )}
+          <p className={cn(TYPE.caption, "text-muted-foreground")}>
+            The Town of Oakville&apos;s advice: clear the snow first, and salt only where it&apos;s needed.{" "}
+            <a href={RATE_SOURCE} target="_blank" rel="noreferrer" className="text-link underline underline-offset-2">
+              LSRCA, Friction and Parking Lots (2020)
+            </a>
+            . <Link href="/sources" className="text-link underline underline-offset-2">All sources</Link>
+          </p>
+        </section>
+      ) : (
+        <p className={cn(TYPE.caption, "text-muted-foreground")}>
+          A typical walkway is about 1.5 m wide. Pace out the length: one long step is about a metre.
+        </p>
+      )}
+    </Screen>
+  );
+}
