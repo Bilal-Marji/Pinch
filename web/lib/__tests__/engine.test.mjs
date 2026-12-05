@@ -272,3 +272,17 @@ test('impact figures follow from the sourced numbers', () => {
   assert.equal(roughly(761), '760'); assert.equal(roughly(3046), '3,000'); assert.equal(roughly(0), '0');
   assert.equal(short(7.74), '7.7'); assert.equal(short(31.4), '31'); assert.equal(whole(3080), '3,080');
 });
+
+// ---------- Limiting the paid photo check ----------
+import { createRateLimiter } from '../rate-limit.ts';
+
+test('the photo check limit allows a burst, then blocks, then recovers', () => {
+  const limiter = createRateLimiter(3, 1000);
+  assert.deepEqual([0, 10, 20, 30].map((t) => limiter.allow('a', t)), [true, true, true, false]);
+  assert.equal(limiter.allow('b', 30), true, 'another visitor is not affected');
+  assert.equal(limiter.allow('a', 500), false);
+  assert.equal(limiter.allow('a', 1011), true, 'the oldest hit has aged out');
+  const small = createRateLimiter(1, 1000, 2);
+  for (const k of ['x', 'y', 'z']) small.allow(k, 0);
+  assert.equal(small.allow('x', 1), true, 'old visitors are dropped to bound memory');
+});

@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { AccuracyCard } from "@/components/accuracy-card";
+import { PrivacyCard } from "@/components/privacy-card";
 import { Screen, TYPE } from "@/components/screen";
 import { cn } from "@/lib/utils";
 
@@ -80,6 +81,7 @@ export default function SourcesPage() {
         and store nothing.
       </p>
       <AccuracyCard />
+      <PrivacyCard />
       <ul className="surface mb-8 flex flex-col divide-y divide-border px-4">
         {SOURCES.map((s) => (
           <li key={s.fact} className="flex flex-col gap-1 py-3.5">

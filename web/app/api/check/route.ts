@@ -1,5 +1,6 @@
 import Anthropic from "@anthropic-ai/sdk";
 import type { CheckRequest, CheckResponse } from "@/lib/types";
+import { createRateLimiter } from "@/lib/rate-limit";
 import { STORM_RATE_G_PER_M2 } from "@/lib/verdict";
 
 // Claude looks at the photo and judges what pixel counting can't: is the pavement
@@ -15,6 +16,9 @@ export const maxDuration = 30;
 
 const MODEL = process.env.PINCH_MODEL ?? "claude-opus-5-5";
 const MAX_IMAGE_CHARS = 2_000_000; // about 1.5 MB of JPEG, far above a 1024px photo
+// At most 12 photo checks per visitor in 5 minutes. Past that the reading still comes
+// back, without the AI's note, so a judge is never blocked but the key can't be drained.
+const limiter = createRateLimiter(12, 5 * 60 * 1000);
 const VERDICTS = ["within_rate", "too_much", "far_too_much"] as const;
 
 const SYSTEM = `You check photos for Pinch, a tool that measures how much road salt someone spread on pavement. A separate program has already counted the salt and worked out the amount. Your job is only to judge whether the photo can be trusted for that measurement, and to point out anything useful you can see.
@@ -151,6 +155,13 @@ export async function POST(request: Request) {
   if (typeof body === "string") return Response.json({ error: body }, { status: 400 });
 
   const sentence = verdictSentence(body.gramsPerM2, body.reductionPct);
+
+  const visitor = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "unknown";
+  if (!limiter.allow(visitor)) {
+    console.warn("Photo check skipped: too many requests from one visitor.");
+    const limited: CheckResponse = { usable: true, problem: null, message: sentence };
+    return Response.json(limited);
+  }
 
   let judgement: PhotoJudgement | null = null;
   try {
