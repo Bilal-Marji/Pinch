@@ -1,16 +1,33 @@
 "use client";
 
-import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { Camera, Check, Crosshair, ScanSearch, Sun } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { suggestCorners } from "@/lib/suggest-corners";
+import { cn } from "@/lib/utils";
+import { PRIMARY_BUTTON, SECONDARY_BUTTON, Screen, TYPE } from "./screen";
 import { CornerEditor, defaultCorners } from "./corner-editor";
 import { clearCapturedPhoto, setCapturedPhoto, type Corners } from "./photo-store";
+import { PhotoGuide } from "./photo-guide";
+import { loadSmall, quickCheck, type QuickCheck, type SmallImage } from "./salt-check";
+
+const TIPS = [
+  { icon: Crosshair, text: "Lay the square flat on the salted pavement." },
+  { icon: Camera, text: "Hold the phone flat, right above it, so the square fills most of the screen." },
+  { icon: Sun, text: "Works on bare, dry, dark pavement only." },
+];
+
+// Scanner status chip (on top of the photo).
+const CHIP = {
+  idle: { icon: ScanSearch, tone: "text-white", title: "Looking for salt…", hint: "Drag or tap the circles onto the corners" },
+  salt: { icon: Check, tone: "text-[#7CE0A3]", title: "Salt in the square", hint: "Line the circles up with the corners" },
+  no_salt: { icon: ScanSearch, tone: "text-amber", title: "No salt in the square yet", hint: "Aim the square at the salt" },
+  misaligned: { icon: Crosshair, tone: "text-white", title: "Put each circle on a corner", hint: "Drag them, or tap one then tap the corner" },
+} as const;
 
 type Loaded = { file: File; url: string; width: number; height: number };
 
-const PRIMARY = "h-14 w-full text-base leading-[22px] font-bold";
-const BOTTOM = "flex flex-col gap-3 px-5 pt-4 pb-[max(24px,env(safe-area-inset-bottom))]";
 
 // Screen 2: Photo (DESIGN.md, Screens).
 export function PhotoScreen() {
@@ -20,6 +37,25 @@ export function PhotoScreen() {
   const [photo, setPhoto] = useState<Loaded | null>(null);
   const [corners, setCorners] = useState<Corners | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [small, setSmall] = useState<SmallImage | null>(null);
+  const [check, setCheck] = useState<QuickCheck | "idle">("idle");
+
+  // Draw a small copy of the photo once, for the live salt check.
+  useEffect(() => {
+    if (!photo) return;
+    let off = false;
+    loadSmall(photo.url, photo.width, photo.height).then((img) => !off && setSmall(img)).catch(() => {});
+    return () => {
+      off = true;
+    };
+  }, [photo]);
+
+  // Re-check shortly after the corners stop moving.
+  useEffect(() => {
+    if (!small || !corners) return;
+    const t = setTimeout(() => setCheck(quickCheck(small, corners)), 120);
+    return () => clearTimeout(t);
+  }, [small, corners]);
 
   function onFile(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
@@ -35,8 +71,14 @@ export function PhotoScreen() {
       // naturalWidth/Height include the photo's rotation, matching what is shown.
       const loaded = { file, url, width: img.naturalWidth, height: img.naturalHeight };
       setError(null);
+      setSmall(null);
+      setCheck("idle");
       setPhoto(loaded);
       setCorners(defaultCorners(loaded.width, loaded.height));
+      // Place the corners on the dark sheet for the user. They can still drag each one.
+      suggestCorners(url)
+        .then((found) => found && setCorners(found))
+        .catch(() => {});
     };
     img.onerror = () => {
       URL.revokeObjectURL(url);
@@ -75,63 +117,81 @@ export function PhotoScreen() {
 
   if (!photo || !corners) {
     return (
-      <main className="flex flex-1 flex-col">
+      <Screen
+        back="/"
+        step={{ n: 1, label: "Photo" }}
+        actions={
+          <>
+            <Button className={PRIMARY_BUTTON} onClick={() => cameraRef.current?.click()}>
+              Take photo
+            </Button>
+            <Button variant="link" className={SECONDARY_BUTTON} onClick={() => uploadRef.current?.click()}>
+              Choose a photo instead
+            </Button>
+          </>
+        }
+      >
         {inputs}
-        <div className="flex flex-1 flex-col gap-6 px-5 pt-6">
-          <Link href="/" className="-ml-1 self-start p-1 text-base font-bold text-primary underline-offset-4 hover:underline">
-            Back
-          </Link>
-          <div className="flex flex-col gap-3">
-            <h1 className="text-[32px] leading-[38px] font-bold">Take a photo</h1>
-            <p className="text-lg leading-[26px]">
-              Put the reference square on the salted pavement. Stand over it and
-              get the whole square in the frame.
-            </p>
-          </div>
-          {error && (
-            <p role="alert" className="text-lg leading-[26px] font-bold text-destructive">
-              {error}
-            </p>
-          )}
-        </div>
-        <div className={BOTTOM}>
-          <Button className={PRIMARY} onClick={() => cameraRef.current?.click()}>
-            Take photo
-          </Button>
-          <Button variant="link" className="h-12 text-base font-bold" onClick={() => uploadRef.current?.click()}>
-            Choose a photo instead
-          </Button>
-        </div>
-      </main>
+        <h1 className={TYPE.title}>Take a photo</h1>
+        <section aria-label="How to take the photo" className="surface flex flex-col gap-3 p-3 pb-4">
+          <PhotoGuide />
+          <ul className="flex flex-col gap-2.5 px-1.5">
+            {TIPS.map(({ icon: Icon, text }) => (
+              <li key={text} className={cn(TYPE.body, "flex items-start gap-3")}>
+                <Icon className="mt-[3px] size-5 shrink-0 text-link" aria-hidden />
+                {text}
+              </li>
+            ))}
+          </ul>
+        </section>
+        {error && (
+          <p role="alert" className={cn(TYPE.body, "text-destructive")}>
+            {error}
+          </p>
+        )}
+      </Screen>
     );
   }
 
+  const chip = CHIP[check];
   return (
-    <main className="flex flex-1 flex-col bg-foreground text-background">
+    <Screen
+      dark
+      back="/"
+      step={{ n: 1, label: "Photo" }}
+      actions={
+        <>
+          <Button className={PRIMARY_BUTTON} onClick={confirm}>
+            Check this photo
+          </Button>
+          <Button variant="link" className={cn(SECONDARY_BUTTON, "text-white")} onClick={retake}>
+            Retake
+          </Button>
+        </>
+      }
+    >
       {inputs}
-      <div className="flex flex-col gap-2 px-5 pt-6 pb-4">
-        <h1 className="text-[22px] leading-7 font-bold">Mark the square</h1>
-        <p className="text-lg leading-[26px]">
-          Drag each circle onto a corner of the reference square.
-        </p>
-      </div>
-      <div className="flex flex-1 items-start px-5">
-        <CornerEditor
-          src={photo.url}
-          width={photo.width}
-          height={photo.height}
-          corners={corners}
-          onChange={setCorners}
-        />
-      </div>
-      <div className={BOTTOM}>
-        <Button className={PRIMARY} onClick={confirm}>
-          Check this photo
-        </Button>
-        <Button variant="link" className="h-12 text-base font-bold text-background" onClick={retake}>
-          Retake
-        </Button>
-      </div>
-    </main>
+      <h1 className="sr-only">Mark the square: move each circle onto a corner of the square</h1>
+      <CornerEditor
+        src={photo.url}
+        width={photo.width}
+        height={photo.height}
+        corners={corners}
+        onChange={setCorners}
+        overlay={
+          <div
+            role="status"
+            aria-live="polite"
+            className="glass-dark pointer-events-none absolute top-3 left-1/2 flex max-w-[calc(100%-24px)] -translate-x-1/2 items-center gap-2.5 rounded-[14px] px-3.5 py-2"
+          >
+            <chip.icon className={cn("size-[18px] shrink-0", chip.tone)} aria-hidden />
+            <span className="flex flex-col">
+              <span className="text-[15px] leading-5">{chip.title}</span>
+              <span className="text-[13px] leading-[18px] text-white/70">{chip.hint}</span>
+            </span>
+          </div>
+        }
+      />
+    </Screen>
   );
 }

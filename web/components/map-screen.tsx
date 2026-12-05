@@ -2,16 +2,17 @@
 
 import dynamic from "next/dynamic";
 import Link from "next/link";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useState } from "react";
 import { Button, buttonVariants } from "@/components/ui/button";
-import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
 import type { NearbyResponse } from "@/lib/types";
+import { ChevronLeft } from "lucide-react";
 import { PRIMARY_BUTTON, SECONDARY_BUTTON, Screen, TYPE } from "./screen";
+import { ThemeToggle } from "./theme";
 
 const LeafletMap = dynamic(() => import("./leaflet-map"), {
   ssr: false,
-  loading: () => <Skeleton className="absolute inset-0 rounded-none" />,
+  loading: () => <div className="shimmer absolute inset-0" />,
 });
 
 type Point = { lat: number; lng: number };
@@ -20,6 +21,7 @@ type Point = { lat: number; lng: number };
 const SAMPLE: Point = { lat: 43.45, lng: -79.68 };
 
 type State =
+  | { kind: "ask" }
   | { kind: "locating" }
   | { kind: "no_location"; reason: string }
   | { kind: "loading"; you: Point; sample: boolean }
@@ -28,7 +30,8 @@ type State =
 
 // Screen 4: Map (DESIGN.md, Screens).
 export function MapScreen() {
-  const [state, setState] = useState<State>({ kind: "locating" });
+  // Location is asked for only when the user taps "Use my location" (DESIGN.md, Map).
+  const [state, setState] = useState<State>({ kind: "ask" });
 
   const lookUp = useCallback(async (you: Point, sample: boolean) => {
     setState({ kind: "loading", you, sample });
@@ -61,31 +64,15 @@ export function MapScreen() {
     );
   }, [lookUp]);
 
-  useEffect(() => {
-    // Ask for location once when the screen opens; state updates happen in callbacks.
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    locate();
-  }, [locate]);
-
-  if (state.kind === "locating") {
-    return (
-      <Screen back="/result">
-        <h1 className={TYPE.title}>Where it goes</h1>
-        <p className={TYPE.body} role="status">
-          Finding your location…
-        </p>
-      </Screen>
-    );
-  }
-
-  if (state.kind === "no_location") {
+  if (state.kind === "ask" || state.kind === "locating" || state.kind === "no_location") {
     return (
       <Screen
         back="/result"
+        step={{ n: 3, label: "Map" }}
         actions={
           <>
-            <Button className={PRIMARY_BUTTON} onClick={locate}>
-              Try again
+            <Button className={PRIMARY_BUTTON} onClick={locate} disabled={state.kind === "locating"}>
+              {state.kind === "no_location" ? "Try again" : state.kind === "locating" ? "Finding you…" : "Use my location"}
             </Button>
             <Button variant="link" className={SECONDARY_BUTTON} onClick={() => lookUp(SAMPLE, true)}>
               Use a sample spot in Oakville
@@ -93,10 +80,11 @@ export function MapScreen() {
           </>
         }
       >
-        <h1 className={TYPE.title}>Where it goes</h1>
-        <p className={TYPE.body}>
-          {state.reason} We use your location only to find the nearest storm
-          drain and your creek&apos;s watershed. We don&apos;t store it.
+        <h1 className={TYPE.title}>Where does it wash to?</h1>
+        <p className={cn(TYPE.body, "text-muted-foreground")}>
+          {state.kind === "no_location" && <strong className="text-foreground">{state.reason} </strong>}
+          We use your location once to find the nearest storm drain and your
+          creek&apos;s watershed. We don&apos;t store it.
         </p>
       </Screen>
     );
@@ -110,33 +98,37 @@ export function MapScreen() {
         <LeafletMap you={state.you} basin={nearby?.catchBasin ?? null} />
         <Link
           href="/result"
-          className={cn(
-            buttonVariants({ variant: "secondary" }),
-            "absolute top-4 left-4 z-[1000] h-12 px-4 text-base font-bold shadow-[0_2px_8px_rgb(31_35_40/0.18)]",
-          )}
+          aria-label="Back"
+          className="glass absolute top-[max(16px,env(safe-area-inset-top))] left-4 z-[1000] grid size-11 place-items-center rounded-[14px] bg-white/85! text-foreground dark:bg-[rgb(26_34_45/0.85)]!"
         >
-          Back
+          <ChevronLeft className="size-5" aria-hidden />
         </Link>
-      </div>
-
-      <section className="flex flex-col gap-4 rounded-t-lg border-t border-border bg-card px-5 pt-6 pb-[max(24px,env(safe-area-inset-bottom))]">
         {state.sample && (
-          <p className={cn(TYPE.caption, "text-muted-foreground")}>
-            Showing a sample spot in Oakville, not your location.
+          <p className="glass absolute top-[max(24px,calc(env(safe-area-inset-top)+8px))] left-1/2 z-[1000] -translate-x-1/2 rounded-full bg-white/85! px-3 py-1.5 text-[13px] leading-4 whitespace-nowrap dark:bg-[rgb(26_34_45/0.85)]!">
+            Sample spot
           </p>
         )}
+      </div>
+
+      <section className="glass relative z-[1000] -mt-5 flex flex-col gap-4 rounded-t-[26px] rounded-b-none border-x-0 border-b-0 px-5 pt-2.5 pb-[max(14px,env(safe-area-inset-bottom))]">
+        <span className="mx-auto h-[5px] w-9 rounded-full bg-foreground/25" aria-hidden />
+        <div className="flex items-center gap-3">
+          <p className="flex-1 text-[15px] leading-5 text-muted-foreground">Step 3 of 3 · Map</p>
+          <ThemeToggle />
+        </div>
 
         {state.kind === "loading" && (
-          <div className="flex flex-col gap-3" aria-label="Loading">
-            <Skeleton className="h-7 w-4/5" />
-            <Skeleton className="h-5 w-1/2" />
+          <div className="flex flex-col gap-3" role="status" aria-label="Looking up this spot">
+            <div className="shimmer h-7 w-4/5 rounded-full" />
+            <div className="shimmer h-7 w-1/2 rounded-full" />
+            <div className="shimmer h-4 w-full rounded-full" />
           </div>
         )}
 
         {state.kind === "error" && (
           <p className={TYPE.body}>
             We couldn&apos;t look up this spot just now.{" "}
-            <button type="button" className="font-bold text-primary underline" onClick={() => lookUp(state.you, state.sample)}>
+            <button type="button" className="text-link underline" onClick={() => lookUp(state.you, state.sample)}>
               Try again
             </button>
           </p>
@@ -149,16 +141,22 @@ export function MapScreen() {
                 ? `This spot is in the ${nearby.creek.name} watershed.`
                 : "This spot is outside the watershed areas we have."}
             </h1>
-            <p className={TYPE.body}>
-              {nearby.catchBasin
-                ? `Nearest storm drain: ${Math.round(nearby.catchBasin.distanceM)} m`
-                : "No Town storm drain within 300 m."}
-            </p>
+            {nearby.catchBasin ? (
+              <p className="flex items-center gap-2">
+                <span className="size-3 rounded-[3px] bg-cta" aria-hidden />
+                <span className="text-[28px] leading-8 font-bold text-link tabular-nums">
+                  {Math.round(nearby.catchBasin.distanceM)} m
+                </span>
+                <span className="text-base leading-[22px] text-muted-foreground">to the nearest storm drain</span>
+              </p>
+            ) : (
+              <p className={TYPE.body}>No Town storm drain within 300 m.</p>
+            )}
             {nearby.creek?.chlorideNote && (
               <div className="flex flex-col gap-1">
-                <p className={TYPE.body}>{nearby.creek.chlorideNote}</p>
+                <p className="text-[15px] leading-[22px]">{nearby.creek.chlorideNote}</p>
                 {nearby.creek.source && (
-                  <a href={nearby.creek.source} target="_blank" rel="noreferrer" className={cn(TYPE.caption, "text-primary underline")}>
+                  <a href={nearby.creek.source} target="_blank" rel="noreferrer" className={cn(TYPE.caption, "text-link underline underline-offset-2")}>
                     Conservation Halton, Watershed-Based Resource Management Strategy
                   </a>
                 )}
@@ -168,9 +166,8 @@ export function MapScreen() {
         )}
 
         <p className={cn(TYPE.caption, "text-muted-foreground")}>
-          Map data: Town of Oakville open data and Conservation Halton, ©
-          OpenStreetMap contributors.{" "}
-          <Link href="/sources" className="text-primary underline">
+          Data: Town of Oakville, Conservation Halton.{" "}
+          <Link href="/sources" className="text-link underline underline-offset-2">
             All sources
           </Link>
         </p>

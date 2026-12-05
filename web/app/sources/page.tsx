@@ -58,7 +58,7 @@ const SOURCES: { fact: string; source: string; href: string }[] = [
     href: "https://maps.oakville.ca/oakgis/rest/services",
   },
   {
-    fact: "Map tiles.",
+    fact: "The street map on the Map screen.",
     source: "© OpenStreetMap contributors",
     href: "https://www.openstreetmap.org/copyright",
   },
@@ -69,20 +69,20 @@ export default function SourcesPage() {
   return (
     <Screen back="/">
       <h1 className={TYPE.title}>Sources</h1>
-      <p className={TYPE.body}>
-        We measure on your phone and store nothing. Every fact in the app comes
-        from one of these.
+      <p className={cn(TYPE.body, "text-muted-foreground")}>
+        Every fact in the app comes from one of these. We measure on your phone
+        and store nothing.
       </p>
-      <ol className="flex flex-col divide-y divide-border pb-8">
+      <ul className="surface mb-8 flex flex-col divide-y divide-border px-4">
         {SOURCES.map((s) => (
-          <li key={s.fact} className="flex flex-col gap-1 py-4">
-            <p className={TYPE.body}>{s.fact}</p>
-            <a href={s.href} target="_blank" rel="noreferrer" className={cn(TYPE.caption, "text-primary underline")}>
+          <li key={s.fact} className="flex flex-col gap-1 py-3.5">
+            <p className="text-base leading-[22px]">{s.fact}</p>
+            <a href={s.href} target="_blank" rel="noreferrer" className={cn(TYPE.caption, "text-link underline underline-offset-2")}>
               {s.source}
             </a>
           </li>
         ))}
-      </ol>
+      </ul>
     </Screen>
   );
 }

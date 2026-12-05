@@ -27,18 +27,24 @@ type Props = {
   height: number;
   corners: Corners;
   onChange: (corners: Corners) => void;
+  /** Drawn on top of the photo, e.g. the scanner status chip. */
+  overlay?: React.ReactNode;
 };
 
 /**
  * Shows the photo with four draggable corner handles. Corners are kept in the
  * photo's own pixels, so the estimator gets the same numbers at any screen size.
  */
-export function CornerEditor({ src, width, height, corners, onChange }: Props) {
+export function CornerEditor({ src, width, height, corners, onChange, overlay }: Props) {
   const boxRef = useRef<HTMLDivElement>(null);
   const [scale, setScale] = useState(0); // displayed px per photo px
   const [dragging, setDragging] = useState<number | null>(null);
   // Read in pointermove so the first moves count before React re-renders.
   const draggingRef = useRef<number | null>(null);
+  // Tap-to-place, the non-drag way to move a corner (WCAG 2.5.7):
+  // tap a circle to pick it, then tap the photo where it goes.
+  const [selected, setSelected] = useState<number | null>(null);
+  const movedRef = useRef(false);
 
   useEffect(() => {
     const box = boxRef.current;
@@ -89,10 +95,19 @@ export function CornerEditor({ src, width, height, corners, onChange }: Props) {
     <div
       ref={boxRef}
       className="relative mx-auto select-none"
+      onClick={(e) => {
+        if (selected === null || e.target !== e.currentTarget.querySelector("img")) return;
+        const rect = boxRef.current!.getBoundingClientRect();
+        move(selected, {
+          x: ((e.clientX - rect.left) / rect.width) * width,
+          y: ((e.clientY - rect.top) / rect.height) * height,
+        });
+        setSelected(null);
+      }}
       style={{
         aspectRatio: `${width} / ${height}`,
         // Keep tall photos short enough that the button below stays on screen.
-        width: `min(100%, calc((100dvh - 260px) * ${width / height}))`,
+        width: `min(100%, calc((100dvh - 240px) * ${width / height}))`,
       }}
     >
       {/* eslint-disable-next-line @next/next/no-img-element -- local object URL, not a remote image */}
@@ -100,7 +115,7 @@ export function CornerEditor({ src, width, height, corners, onChange }: Props) {
         src={src}
         alt="Your photo of the salted pavement"
         draggable={false}
-        className="absolute inset-0 size-full rounded-lg"
+        className="absolute inset-0 size-full rounded-[18px]"
       />
 
       {/* The square's outline, drawn in photo pixels. */}
@@ -110,10 +125,18 @@ export function CornerEditor({ src, width, height, corners, onChange }: Props) {
         preserveAspectRatio="none"
         aria-hidden
       >
+        {/* Dark under-stroke so the outline shows on white salt and dark pavement. */}
         <polygon
           points={corners.map((c) => `${c.x},${c.y}`).join(" ")}
           fill="none"
-          stroke="var(--primary)"
+          stroke="rgb(11 18 24 / 0.6)"
+          strokeWidth={5}
+          vectorEffect="non-scaling-stroke"
+        />
+        <polygon
+          points={corners.map((c) => `${c.x},${c.y}`).join(" ")}
+          fill="none"
+          stroke="#9CC7E4"
           strokeWidth={2}
           vectorEffect="non-scaling-stroke"
         />
@@ -124,8 +147,9 @@ export function CornerEditor({ src, width, height, corners, onChange }: Props) {
           <button
             key={i}
             type="button"
-            aria-label={`${NAMES[i]} corner. Drag onto the square's ${NAMES[i].toLowerCase()} corner, or use the arrow keys.`}
-            className={`absolute flex touch-none items-center justify-center rounded-full border-2 border-input bg-white ${SHADOW} outline-none focus-visible:ring-3 focus-visible:ring-ring/50`}
+            aria-label={`${NAMES[i]} corner. Drag it, or tap it and then tap the square's ${NAMES[i].toLowerCase()} corner. Arrow keys also move it.`}
+            aria-pressed={selected === i}
+            className={`absolute flex touch-none items-center justify-center rounded-full border-[1.5px] border-foreground/35 bg-linear-to-b from-white to-[#C9D3DC] ${SHADOW} outline-none focus-visible:ring-3 focus-visible:ring-ring/50 ${selected === i ? "ring-4 ring-[#9CC7E4]" : ""}`}
             style={{
               width: HANDLE,
               height: HANDLE,
@@ -140,14 +164,20 @@ export function CornerEditor({ src, width, height, corners, onChange }: Props) {
                 // Pointer already gone; the drag still works without capture.
               }
               draggingRef.current = i;
+              movedRef.current = false;
               setDragging(i);
             }}
             onPointerMove={(e) => {
-              if (draggingRef.current === i) move(i, pointFromEvent(e));
+              if (draggingRef.current !== i) return;
+              movedRef.current = true;
+              move(i, pointFromEvent(e));
             }}
             onPointerUp={() => {
               draggingRef.current = null;
               setDragging(null);
+              // A tap without movement picks this corner for tap-to-place.
+              if (!movedRef.current) setSelected((cur) => (cur === i ? null : i));
+              else setSelected(null);
             }}
             onPointerCancel={() => {
               draggingRef.current = null;
@@ -155,7 +185,7 @@ export function CornerEditor({ src, width, height, corners, onChange }: Props) {
             }}
             onKeyDown={(e) => onKeyDown(i, e)}
           >
-            <span className="size-2 rounded-full bg-primary" />
+            <span className="size-2.5 rounded-full bg-primary" />
           </button>
         ))}
 
@@ -181,6 +211,7 @@ export function CornerEditor({ src, width, height, corners, onChange }: Props) {
           <span className="absolute top-1/2 left-1/2 size-2 -translate-x-1/2 -translate-y-1/2 rounded-full bg-primary ring-2 ring-white" />
         </div>
       )}
+      {overlay}
     </div>
   );
 }

@@ -52,6 +52,8 @@ const NOTE_TEXT: Record<Warning, string> = {
 const ANALYSIS_LONG_SIDE = 2400; // px, the photo is shrunk to this before measuring
 const FLAT_LONG_SIDE = 1400; // px, largest size of the straight-on view
 const MIN_SQUARE_PX = 500; // px, the marked square's long side must be at least this big in the photo
+/** Colour that marks counted salt in the overlay picture: the red from DESIGN.md (#C8392D). */
+const OVERLAY_RGB = [200, 57, 45] as const;
 const UPLOAD_LONG_SIDE = 1024; // px, the copy sent for the photo check
 
 function loadImage(url: string): Promise<HTMLImageElement> {
@@ -120,9 +122,9 @@ export async function analyzePhoto(photo: PhotoInput): Promise<PhotoAnalysis> {
   const pixels = new ImageData(new Uint8ClampedArray(flat.data), flatW, flatH);
   for (let i = 0; i < m.mask.length; i++) {
     if (m.mask[i] === 1) {
-      pixels.data[i * 4] = 255;
-      pixels.data[i * 4 + 1] = 40;
-      pixels.data[i * 4 + 2] = 40;
+      pixels.data[i * 4] = OVERLAY_RGB[0];
+      pixels.data[i * 4 + 1] = OVERLAY_RGB[1];
+      pixels.data[i * 4 + 2] = OVERLAY_RGB[2];
     }
   }
   octx.putImageData(pixels, 0, 0);

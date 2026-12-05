@@ -21,7 +21,12 @@ export function CountUp({ to, className }: { to: number; className?: string }) {
       if (t < 1) frame = requestAnimationFrame(tick);
     };
     frame = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(frame);
+    // If frames are paused (background tab, slow phone), still land on the real number.
+    const done = setTimeout(() => setValue(target), duration + 400);
+    return () => {
+      cancelAnimationFrame(frame);
+      clearTimeout(done);
+    };
   }, [target]);
 
   return (
