@@ -51,7 +51,7 @@ No green, and never "about right" or "the right amount". 58 g/m² is a ceiling, 
 | --- | --- | --- |
 | `.surface` | white 66% (dark: `#1A222D` 62%), blur 18px, saturate 170%, 1px white edge, white inner top line, soft shadow, 18px corners | Content panels: how it works, result, sources, photo tips |
 | `.glass` | white 55% (dark: `#1A222D` 55%), same blur, edge and top line | Floating controls: Back, theme switch, bottom dock, map sheet |
-| `.glass-dark` | `#141A22` 50%, blur 16px, white text | Controls and the status chip over the photo |
+| `.glass-dark` | `#141A22` 50%, blur 16px, white text | Controls over a photo (currently unused) |
 | `.shimmer` | quiet fill with a moving sheen | Loading placeholders |
 
 Reduce Transparency: every surface turns opaque and the crystals hide. Blur sits behind `@supports (backdrop-filter)`.
@@ -86,8 +86,8 @@ No spaced capitals and no eyebrow labels above headings. Paragraphs use `text-wr
 ## Screens
 
 1. **Start**: theme switch, "Pinch." and the tagline, one panel with the square picture and three numbered steps, then **Check my salt** and **Try it with a sample photo** (`/result?demo=too_much`, labelled as a sample).
-2. **Photo**: "Take a photo"; an iOS-style list "Which salt did you spread?" (hairline rows, blue checkmark on the chosen salt, real radio inputs underneath; uncalibrated salts say "Estimate only" in amber); a picture of the phone held flat over the square, and three tips: lay the square flat, fill most of the screen with it, bare dry dark pavement only. **Take photo** and **Choose a photo instead**.
-3. **Scanner** (after the photo, dark): the photo fills the space, chrome corner handles, a loupe while dragging, and a glass status chip on top of the photo:
+2. **Photo**: "Take a photo"; an iOS-style list "Which salt did you spread?" (hairline rows, blue checkmark on the chosen salt, real radio inputs underneath; uncalibrated salts say "Estimate only" in amber); a picture of the phone held over the square, and three tips: "Take a photo of the salted pavement.", "Hold the phone above it so it fills most of the screen.", "Works on bare, dry, dark pavement." **Take photo** and **Choose a photo instead**.
+3. **Scanner** (after the photo, follows light or dark mode): a frosted viewfinder runs from the top bar down to the buttons, with a glass status chip at its top and the photo centred below it, chrome corner handles and a loupe while dragging. The chip says:
    - "Salt in the square" / "Line the circles up with the corners"
    - "No salt in the square yet" / "Aim the square at the salt"
    - "Put each circle on a corner" / "Drag them, or tap one then tap the corner"
