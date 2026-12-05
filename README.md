@@ -148,4 +148,4 @@ Every fact shown in the app is listed with its link on the [Sources screen](http
 
 - **Bilal Marji** ([@Bilal-Marji](https://github.com/Bilal-Marji)): integrator, backend, GitHub and deployment, live weather
 - **Moeen Shahid** ([@moeen-shahid](https://github.com/moeen-shahid)): measurement engine, calibration, Claude photo check, pitch
-- **Nathan** ([@Na-bonaparte](https://github.com/Na-bonaparte)): UI and design system
+- **Nathan Jia** ([@Na-bonaparte](https://github.com/Na-bonaparte)): UI and design system
