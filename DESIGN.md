@@ -1,6 +1,8 @@
-# Pinch design system
+# Pinch design system (v3, "soft club glass")
 
 Owner: Nathan (UI and design). Every screen follows this file. No colours, fonts, radii or shadows that aren't listed here. Change this file first, then the code.
+
+Figma drafts (Nathan's drafts, kit plus six screens): https://www.figma.com/design/EX4d8LLlGxASIsyfp4qhuT
 
 ## Who we design for
 
@@ -9,174 +11,136 @@ Owner: Nathan (UI and design). Every screen follows this file. No colours, fonts
 
 Both need the same thing: big targets, high contrast, one job per screen, very few words.
 
+## Direction
+
+A light, early-2000s "soft club" feel: pale sky-to-mist backdrop, a faint blue grid, soft blurred glows, glossy blue buttons, chrome corner handles and small spaced mono labels. A little Liquid Glass, used the way Apple uses it: **glass only on controls that float over content** (the map sheet and the map's Back button). Content (steps, result, sources) sits on near-opaque white surfaces so text stays readable. Edges are fairly straight: 6px corners.
+
 ## Format
 
 - A website opened on a phone. Design at **390px wide**. Each step is its own full screen, like an app.
-- On a laptop, the same column sits centred, max width 440px, on the page background. No desktop layout.
+- On a laptop, the same column sits centred, max width 440px. No desktop layout.
 - Light mode only.
-- The camera opens from a file input with `accept="image/*" capture="environment"`.
+- The camera opens from a file input with `accept="image/*" capture="environment"`, with "Choose a photo instead" as the fallback.
 
 ## Colour
 
-Taken from the subject: asphalt, salt and creek water. No leaf greens, no gradients.
-
 | Token | Hex | Use |
 | --- | --- | --- |
-| `ink` | `#1F2328` | Text, dark surfaces, the photo backdrop |
-| `muted` | `#5B6168` | Secondary text, captions, source lines |
-| `salt` | `#F7F6F2` | Page background |
-| `surface` | `#FFFFFF` | Raised panels (result panel, map sheet) |
-| `salt-deep` | `#EFEDE7` | Pressed and hover states, the bar's track |
-| `line` | `#D9D7D0` | Dividers, panel borders |
-| `line-strong` | `#7A7E84` | Input borders, the outline of corner handles |
-| `creek` | `#1E5F8C` | The one accent: primary buttons, links, the "within the storm rate" verdict, the catch basin on the map |
+| `ink` (`foreground`) | `#16222E` | Text, the dark Photo backdrop |
+| `muted-foreground` | `#4E5D6A` | Secondary text, captions, mono labels |
+| `sky` | `#DCEBF5` | Top of the page gradient |
+| `mist` (`background`) | `#F3F5F6` | Bottom of the page gradient |
+| `surface` (`card`) | `#FFFFFF` | Content panels, at 92% |
+| `muted` | `#E6EDF2` | Skeletons, quiet fills |
+| `border` | ink at 10% | Dividers, panel edges |
+| `creek` (`primary`) | `#1E5F8C` | Primary buttons, links, the "within the storm rate" verdict, the drain on the map |
+| `creek-mid` | `#2F77A8` | Top of the button and badge gradients, the step progress |
 | `amber` | `#F2B33D` | "Too much" fill. Ink text on top, never white |
-| `amber-text` | `#8A5A00` | Amber when it has to be text on salt |
-| `red` | `#B42318` | "Far too much" fill with white text, and errors |
+| `amber-text` | `#8A5A00` | Amber when it has to be text |
+| `red` (`destructive`) | `#B42318` | "Far too much" fill with white text, and errors |
 
-Checked contrast (WCAG): ink on salt 14.6, muted on salt 5.8, creek on salt 6.3, white on creek 6.8, ink on amber 8.5, white on red 6.6, amber-text on salt 5.5. Every text pair passes AA.
+Checked contrast (WCAG AA): ink on sky 13.2, muted on sky 5.6, creek on sky 5.6, white on creek-mid 4.9 (the lightest end of the button), white on creek 6.8, ink on amber 8.7, white on red 6.6.
 
 ### Verdicts
 
-Colour is never the only signal. Each verdict always has a word and an icon (lucide). The keys match `Verdict` in `web/lib/types.ts`; the thresholds live in `web/lib/verdict.ts`.
+Colour is never the only signal. Each verdict always has a word and an icon (lucide). The keys match `Verdict` in `web/lib/types.ts`; the thresholds live in `web/lib/verdict.ts`. Badges are 6px rectangles with a top-to-bottom gradient and a 1px white top highlight.
 
 | Verdict | Range | Fill | Text | Icon | Label |
 | --- | --- | --- | --- | --- | --- |
-| `no_salt` | under the minimum coverage | `surface`, `line-strong` border | `ink` | `CircleDashed` | No salt found |
-| `within_rate` | up to 58 g/m² | `creek` | white | `Check` | Within the storm rate |
-| `too_much` | over 58 to 90 | `amber` | `ink` | `TriangleAlert` | Too much |
-| `far_too_much` | over 90 | `red` | white | `OctagonAlert` | Far too much |
+| `no_salt` | under the minimum coverage | white, `muted-foreground` border | `ink` | `CircleDashed` | No salt found |
+| `within_rate` | up to 58 g/m² | `creek-mid` to `creek` | white | `Check` | Within the storm rate |
+| `too_much` | over 58 to 90 | `#F7C766` to `amber` | `ink` | `TriangleAlert` | Too much |
+| `far_too_much` | over 90 | `#C8392D` to `red` | white | `OctagonAlert` | Far too much |
 
 No green, and never the words "about right" or "the right amount". 58 g/m² is a ceiling (the rate the Ontario study suggests for a moderate storm), not a target.
 
 ## Type
 
-- One family: **Atkinson Hyperlegible** (`next/font/google`, `Atkinson_Hyperlegible`, weights 400 and 700). It was built to be easy to read. No Inter, no second family.
-- All numbers use `tabular-nums` so the grams figure doesn't jump while it counts up.
+- **Atkinson Hyperlegible** (400, 700) for everything people read. Its **Mono** cut (500) only for small step labels and measurement labels (`.label-mono`: 12px, 0.12em tracking, capitals). Never mono for the verdict, advice or body text.
+- All numbers use `tabular-nums`.
 
 | Style | Size / line height | Weight | Use |
 | --- | --- | --- | --- |
-| `figure` | 88 / 88 | 700 | The grams number on the Result screen, only there |
-| `title` | 32 / 38 | 700 | Screen titles, the name "Pinch" |
-| `heading` | 22 / 28 | 700 | Section headings inside a screen |
+| `figure` | 104 / 96, -0.04em | 700 | The grams number on the Result screen, only there |
+| hero | 64 / 64, -0.04em | 700 | "Pinch" on the Start screen, only there |
+| `title` | 32 / 38 | 700 | Screen titles |
+| `heading` | 22 / 28 | 700 | The map sheet heading, the unit next to the figure |
 | `body` | 18 / 26 | 400 | Everything else |
-| `label` | 16 / 22 | 700 | Buttons, badges, field labels |
-| `caption` | 14 / 20 | 400 | Sources, map credit, the scope note |
+| `label` | 16 / 22 | 700 | Buttons, badges |
+| `caption` | 14 / 20 | 400 | Sources, credits, the scope note |
+| mono label | 12 / 16, caps | 500 | "Step 2 of 3 / Result", "58", "90" |
 
-Nothing smaller than 14px.
+Nothing smaller than 12px, and only mono labels go below 14px.
 
 ## Space, shape, depth
 
-- Spacing on a 4px grid. Use only 4, 8, 12, 16, 24, 32, 48, 64.
-- Screen side padding 20px. Space between blocks 24px.
-- Radii: `12px` for panels, buttons and the photo; `999px` for badges and the corner handles. Nothing else. In code: `rounded-lg` (12px) and `rounded-full`. Don't use the other `rounded-*` steps shadcn generates.
-- One shadow, only for things that float over the photo or map: `0 2px 8px rgb(31 35 40 / 0.18)`.
-- No cards inside cards. No icon tiles above headings.
+- Spacing on a 4px grid. Screen side padding 20px. Space between blocks 24px.
+- Radius: **6px** (`--radius`, `rounded-md`) for panels, buttons, badges and the photo. Full circles only for the corner handles and the map dot. The map sheet's top corners are 10px.
+- Depth, three levels only:
+  - `.surface` (content): white at 92%, 1px `border`, `0 2px 8px` ink at 6%. No blur.
+  - `.glass` (floating controls): `#F6F9FB` at 82%, 24px backdrop blur, 1px white edge, `0 8px 24px` ink at 12%, 1px white inner top highlight.
+  - `.btn-glossy` (primary action): `creek-mid` to `creek` gradient, white inner top highlight, soft creek glow below.
+- **Reduce Transparency** (`prefers-reduced-transparency`): glass and surfaces become opaque, no blur. Blur sits behind `@supports (backdrop-filter)`.
+- No cards inside cards. No icon tiles above headings. No eyebrow labels above headings.
 
 ## Touch
 
-- Every tap target at least **48 x 48px**. Primary buttons are full width and 56px tall.
-- The primary action sits at the bottom of the screen, inside thumb reach, above the safe area (`env(safe-area-inset-bottom)`).
+- Every tap target at least **44 x 44px**. Primary buttons are full width and 56px tall; text links 48px tall.
+- The primary action sits at the bottom of the screen, in thumb reach, above `env(safe-area-inset-bottom)`.
 - One primary button per screen. A second action is a plain text link.
+- Anything you can drag also works without dragging (WCAG 2.5.7): tap a corner handle to pick it, then tap the photo where it goes. Arrow keys move a focused handle.
 
-## Theme in code
+## Progress
 
-`web/app/globals.css` is a shared file, so Bilal applies this. Replace the `:root` values with these (light only; the `.dark` block stays unused):
-
-```css
---background: #F7F6F2;        /* salt */
---foreground: #1F2328;        /* ink */
---card: #FFFFFF;              /* surface */
---card-foreground: #1F2328;
---popover: #FFFFFF;
---popover-foreground: #1F2328;
---primary: #1E5F8C;           /* creek */
---primary-foreground: #FFFFFF;
---secondary: #FFFFFF;
---secondary-foreground: #1F2328;
---muted: #EFEDE7;             /* salt-deep */
---muted-foreground: #5B6168;
---accent: #EFEDE7;            /* salt-deep */
---accent-foreground: #1F2328;
---destructive: #B42318;       /* red */
---border: #D9D7D0;            /* line */
---input: #7A7E84;             /* line-strong */
---ring: #1E5F8C;
---radius: 0.75rem;            /* 12px */
---amber: #F2B33D;
---amber-text: #8A5A00;
-```
-
-Also add `--color-amber: var(--amber);` and `--color-amber-text: var(--amber-text);` to `@theme inline`.
-
-Font: in `web/app/layout.tsx` (Nathan's file), swap Geist for `Atkinson_Hyperlegible` from `next/font/google` (weights 400 and 700) with `variable: "--font-sans"`. Remove `Geist_Mono`.
-
-## Components (shadcn/ui only)
-
-The project uses shadcn's `base-nova` style, built on Base UI, not Radix. Add components with `npx shadcn add <name>` from `web/`.
-
-| Need | Component | Notes |
-| --- | --- | --- |
-| Actions | `Button` | `default` = creek fill, white text. `outline` = line-strong border. `link` for secondary actions |
-| Verdict | `Badge` | Variants per the verdict table, pill shape, icon plus word |
-| Result and map panels | `Card` | Surface, `line` border, no shadow unless floating |
-| Photo not usable | `Alert` | Red border, the reason in plain words, a **Retake photo** button |
-| Map details | `Sheet` (bottom) | Nearest catch basin and the watershed |
-| Loading | `Skeleton` | Shapes the result panel while `/api/check` runs |
+Steps 1 to 3 (Photo, Result, Map) show a header: "Step 2 of 3 / Result" in a mono label over three 3px segments, filled in creek for steps done. Start and Sources have no step header.
 
 ## Motion
 
 - The grams figure counts up from 0 over 700ms, ease-out. The badge fades in 150ms after it lands.
-- Screen changes: 200ms fade. Nothing bounces.
-- With `prefers-reduced-motion`, show the final number at once and skip the fades.
+- Nothing bounces. With `prefers-reduced-motion`, show the final number at once and skip the fades.
 
 ## Screens
 
 ### 1. Start
-- "Pinch" in `title`, tagline "Salt smarter for greener communities." in `body`.
-- One line: "Take one photo of salted pavement. We tell you if it's more than a storm needs, and which creek's watershed you're in."
-- Scope note in `caption`: "Works on bare, dry, dark pavement only."
-- Bottom: **Check my salt** button.
+- "Pinch" (hero) and the tagline "Salt smarter for greener communities."
+- One `.surface` "How it works": a drawn picture of the reference square on salted pavement with chrome corner handles, then three numbered steps (the numbers carry the order).
+- Bottom: the scope note, **Check my salt**, and the link **Try it with a sample photo** (opens `/result?demo=too_much`, labelled as a sample).
 
 ### 2. Photo
-- Before the photo: a short instruction, "Put the reference square in the frame, then take the photo," and **Take photo** button.
-- After the photo: the photo fills the width on an `ink` backdrop. Four corner handles are already placed near the photo's corners. The user drags each one onto a corner of the square.
-- Handles: 44px circles, white fill, `line-strong` 2px border, each with a small creek dot at its centre. While dragging, a 2x zoom loupe (120px circle) appears above the thumb so the corner is visible.
-- The square's outline is drawn between the handles in creek, 2px.
-- Bottom: **Check this photo**. Secondary link: Retake.
-- The four points go to the estimator in photo pixel coordinates, in order: top left, top right, bottom right, bottom left. Tell Moeen if this changes.
+- Light, before the photo: "Take a photo", one instruction, **Take photo** and **Choose a photo instead**.
+- Dark, after the photo: "Move each circle onto a corner of the square." plus "Drag it, or tap a circle and then tap the corner."
+- Chrome handles (44px, white to `#C9D3DC`, creek centre dot). A picked handle gets a light blue ring. A 2x loupe appears above the thumb while dragging.
+- The square's outline is light blue (`#9CC7E4`) 2px over a dark 5px under-stroke, so it shows on salt and on pavement.
+- Bottom: **Check this photo**. Secondary: Retake.
+- The four points go to the estimator in photo pixels, in order: top left, top right, bottom right, bottom left.
 
 ### 3. Result
-- The main moment. Top to bottom:
-  1. The grams figure (`figure`) with "g per m²" in `heading`, counting up.
-  2. The verdict badge.
-  3. A bar showing where the number sits: marks at 58 and 90 labelled "58 storm rate" and "90", the three zones tinted with the verdict colours at low opacity, a solid `ink` marker for the user's number.
-  4. Claude's one-line message in `body`. While `/api/check` runs, a `Skeleton` holds its place.
-  5. Source in `caption`: "Rate: LSRCA, Friction and Parking Lots (2020)", linking to the bulletin.
-- Bottom: **See where it goes**. Secondary link: Check again.
-- **Photo not usable** (`usable: false`): no number, no badge. An `Alert` with `problem` in plain words and **Retake photo**.
-- **No salt found** (`no_salt`): no number and no bar. The neutral badge, one line "We couldn't find salt in the square.", and **Retake photo**. `/api/check` is not called.
+- Step header, then the figure with "g per m²", then (real photos) "Likely between X and Y g per m²", or "Sample result, not from your photo." in demo mode.
+- The verdict badge.
+- One `.surface`: the rate bar (mono "g per m² / 58 is the storm rate", zones, ink marker, 58 and 90 marks; a `role="meter"` for screen readers), a divider, the one-line advice, and any measuring notes.
+- Advice wording: "That is more than the 58 g a moderate storm needs. Next time, use about 22% less." Don't repeat the big number.
+- Source line, then **See where it goes** and the link Check again.
+- Photo not usable: an `Alert` with the reason and **Retake photo**. No salt found: the neutral badge, one line, **Retake photo**.
 
-### 4. Map
-- Leaflet, OpenStreetMap tiles, full screen behind a bottom `Sheet`.
-- Markers: the user's spot as an `ink` dot with a white ring; the nearest catch basin as a creek square. No creek line or creek pin: a watershed has no single point.
-- The sheet, top to bottom:
-  1. In `heading`: "This spot is in the Sixteen Mile Creek watershed."
-  2. The catch basin in `body`: "Nearest storm drain: 38 m".
-  3. For Sixteen Mile Creek or Fourteen Mile Creek only, `chlorideNote` in `body` and its source link in `caption`.
-- Empty states: no catch basin within 300 m → "No Town storm drain within 300 m." Outside the mapped area → "This spot is outside the watershed areas we have."
-- Wording: "is in the ... watershed". Never "drains to", "flows into" or which pipe the salt takes. Never say a creek "is over" the guideline.
-- Credit in `caption`: "Map data: Town of Oakville open data and Conservation Halton, © OpenStreetMap contributors".
+### 4. Map, before location
+- Step header, "Where does it wash to?", and "We use your location once to find the nearest storm drain and your creek's watershed. We don't store it."
+- **Use my location** asks for permission only when tapped. Secondary: **Use a sample spot in Oakville**. If location is refused, say why in bold and offer Try again.
 
-### 5. Sources
-- A plain list: each fact shown in the app, then its source link. Links in creek, underlined.
-- Use only the checked facts in `docs/idea.md`, with their exact wording. The 5 litres per gram figure is labelled as our calculation from the federal guideline.
+### 5. Map
+- Leaflet with OpenStreetMap tiles. The credit sits top right so the sheet never covers it.
+- The user as an ink dot with a white ring, the nearest drain as a creek square, and a dashed creek line between them.
+- A glass Back button top left, and a glass bottom sheet with a grabber, the step header, "This spot is in the Sixteen Mile Creek watershed.", the drain distance large in creek with a creek square key, the chloride note (Sixteen Mile and Fourteen Mile only) with its source, "Data: Town of Oakville, Conservation Halton. All sources", and **Done**.
+- Wording: "is in the ... watershed". Never "drains to" or "flows into". Never say a creek "is over" the guideline.
+
+### 6. Sources
+- "Sources", one line, then one `.surface` list with dividers: each fact, then its source link. No numbering.
+- Use only the checked facts in `docs/idea.md`, with their exact wording.
 
 ## Writing
 
-- Plain and specific. Short sentences. No em dashes. No hype words (seamless, revolutionize, unlock, smart as a boast).
+- Plain and specific. Short sentences. No em dashes. No hype words.
 - Numbers first: "74 g per m²", not "your salt level".
-- Never blame the user. Say "you could use about 22% less next time" (the `reductionPct` from the browser), not "you over-salted".
+- Never blame the user. "Next time, use about 22% less", not "you over-salted".
 - Never say the photo never leaves the phone. Say "We measure on your phone and store nothing."
 - Say "plants" or "vegetation", not "trees", about salt damage.
 - "We couldn't find an app that does this" is for the pitch only, never on screen.
@@ -184,8 +148,9 @@ The project uses shadcn's `base-nova` style, built on Base UI, not Radix. Add co
 
 ## Not allowed
 
-- Purple or blue gradients, glassmorphism, neon.
-- Inter, or any second font family.
+- Glass on content cards, or glass on glass.
+- Purple gradients, neon, gradient text.
+- Inter, or any family other than Atkinson Hyperlegible and its Mono cut.
 - Green as a "good" colour.
-- Cards inside cards, icon tiles above headings.
-- Salt-crystal textures or a salt-specific logo before the 11:15 kill test. If Pinch is dropped for the trees fallback, the colours, type and components above carry over and only copy and screens change.
+- Cards inside cards, icon tiles above headings, eyebrow labels above headings.
+- Decoration that hides content: the grid and glows stay faint behind everything.

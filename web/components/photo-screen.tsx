@@ -1,16 +1,15 @@
 "use client";
 
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
+import { PRIMARY_BUTTON, SECONDARY_BUTTON, Screen, TYPE } from "./screen";
 import { CornerEditor, defaultCorners } from "./corner-editor";
 import { clearCapturedPhoto, setCapturedPhoto, type Corners } from "./photo-store";
 
 type Loaded = { file: File; url: string; width: number; height: number };
 
-const PRIMARY = "h-14 w-full text-base leading-[22px] font-bold";
-const BOTTOM = "flex flex-col gap-3 px-5 pt-4 pb-[max(24px,env(safe-area-inset-bottom))]";
 
 // Screen 2: Photo (DESIGN.md, Screens).
 export function PhotoScreen() {
@@ -75,63 +74,66 @@ export function PhotoScreen() {
 
   if (!photo || !corners) {
     return (
-      <main className="flex flex-1 flex-col">
+      <Screen
+        back="/"
+        step={{ n: 1, label: "Photo" }}
+        actions={
+          <>
+            <Button className={PRIMARY_BUTTON} onClick={() => cameraRef.current?.click()}>
+              Take photo
+            </Button>
+            <Button variant="link" className={SECONDARY_BUTTON} onClick={() => uploadRef.current?.click()}>
+              Choose a photo instead
+            </Button>
+          </>
+        }
+      >
         {inputs}
-        <div className="flex flex-1 flex-col gap-6 px-5 pt-6">
-          <Link href="/" className="-ml-1 self-start p-1 text-base font-bold text-primary underline-offset-4 hover:underline">
-            Back
-          </Link>
-          <div className="flex flex-col gap-3">
-            <h1 className="text-[32px] leading-[38px] font-bold">Take a photo</h1>
-            <p className="text-lg leading-[26px]">
-              Put the reference square on the salted pavement. Stand over it and
-              get the whole square in the frame.
-            </p>
-          </div>
-          {error && (
-            <p role="alert" className="text-lg leading-[26px] font-bold text-destructive">
-              {error}
-            </p>
-          )}
+        <div className="flex flex-col gap-3">
+          <h1 className={TYPE.title}>Take a photo</h1>
+          <p className={TYPE.body}>
+            Put the reference square flat on the salted pavement. Stand over it
+            and get the whole square in the frame.
+          </p>
         </div>
-        <div className={BOTTOM}>
-          <Button className={PRIMARY} onClick={() => cameraRef.current?.click()}>
-            Take photo
-          </Button>
-          <Button variant="link" className="h-12 text-base font-bold" onClick={() => uploadRef.current?.click()}>
-            Choose a photo instead
-          </Button>
-        </div>
-      </main>
+        {error && (
+          <p role="alert" className={cn(TYPE.body, "font-bold text-destructive")}>
+            {error}
+          </p>
+        )}
+      </Screen>
     );
   }
 
   return (
-    <main className="flex flex-1 flex-col bg-foreground text-background">
+    <Screen
+      dark
+      step={{ n: 1, label: "Photo" }}
+      actions={
+        <>
+          <Button className={PRIMARY_BUTTON} onClick={confirm}>
+            Check this photo
+          </Button>
+          <Button variant="link" className={cn(SECONDARY_BUTTON, "text-white")} onClick={retake}>
+            Retake
+          </Button>
+        </>
+      }
+    >
       {inputs}
-      <div className="flex flex-col gap-2 px-5 pt-6 pb-4">
-        <h1 className="text-[22px] leading-7 font-bold">Mark the square</h1>
-        <p className="text-lg leading-[26px]">
-          Drag each circle onto a corner of the reference square.
+      <div className="flex flex-col gap-1.5">
+        <h1 className="text-xl leading-7 font-bold">Move each circle onto a corner of the square.</h1>
+        <p className="text-base leading-[22px] text-white/75">
+          Drag it, or tap a circle and then tap the corner.
         </p>
       </div>
-      <div className="flex flex-1 items-start px-5">
-        <CornerEditor
-          src={photo.url}
-          width={photo.width}
-          height={photo.height}
-          corners={corners}
-          onChange={setCorners}
-        />
-      </div>
-      <div className={BOTTOM}>
-        <Button className={PRIMARY} onClick={confirm}>
-          Check this photo
-        </Button>
-        <Button variant="link" className="h-12 text-base font-bold text-background" onClick={retake}>
-          Retake
-        </Button>
-      </div>
-    </main>
+      <CornerEditor
+        src={photo.url}
+        width={photo.width}
+        height={photo.height}
+        corners={corners}
+        onChange={setCorners}
+      />
+    </Screen>
   );
 }

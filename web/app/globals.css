@@ -8,7 +8,7 @@
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --font-sans: var(--font-sans);
-  --font-mono: var(--font-geist-mono);
+  --font-mono: var(--font-mono-face);
   --font-heading: var(--font-sans);
   --color-sidebar-ring: var(--sidebar-ring);
   --color-sidebar-border: var(--sidebar-border);
@@ -41,6 +41,9 @@
   --color-card: var(--card);
   --color-amber: var(--amber);
   --color-amber-text: var(--amber-text);
+  --color-sky: var(--sky);
+  --color-mist: var(--mist);
+  --color-creek-mid: var(--creek-mid);
   --radius-sm: calc(var(--radius) * 0.6);
   --radius-md: calc(var(--radius) * 0.8);
   --radius-lg: var(--radius);
@@ -51,23 +54,23 @@
 }
 
 :root {
-  /* Pinch theme from DESIGN.md (light only; .dark stays unused) */
-  --background: #F7F6F2;        /* salt */
-  --foreground: #1F2328;        /* ink */
+  /* Pinch v3 "soft club glass" theme from DESIGN.md (light only; .dark stays unused) */
+  --background: #F3F5F6;        /* mist: page base under the sky gradient */
+  --foreground: #16222E;        /* ink */
   --card: #FFFFFF;              /* surface */
-  --card-foreground: #1F2328;
+  --card-foreground: #16222E;
   --popover: #FFFFFF;
-  --popover-foreground: #1F2328;
+  --popover-foreground: #16222E;
   --primary: #1E5F8C;           /* creek */
   --primary-foreground: #FFFFFF;
   --secondary: #FFFFFF;
-  --secondary-foreground: #1F2328;
-  --muted: #EFEDE7;             /* salt-deep */
-  --muted-foreground: #5B6168;
-  --accent: #EFEDE7;            /* salt-deep */
-  --accent-foreground: #1F2328;
+  --secondary-foreground: #16222E;
+  --muted: #E6EDF2;
+  --muted-foreground: #4E5D6A;
+  --accent: #E6EDF2;
+  --accent-foreground: #16222E;
   --destructive: #B42318;       /* red */
-  --border: #D9D7D0;            /* line */
+  --border: rgb(22 34 46 / 0.1);
   --input: #7A7E84;             /* line-strong */
   --ring: #1E5F8C;
   --chart-1: oklch(0.87 0 0);
@@ -75,9 +78,14 @@
   --chart-3: oklch(0.439 0 0);
   --chart-4: oklch(0.371 0 0);
   --chart-5: oklch(0.269 0 0);
-  --radius: 0.75rem;            /* 12px */
+  --radius: 0.375rem;           /* 6px: straight-ish edges */
   --amber: #F2B33D;
   --amber-text: #8A5A00;
+  --sky: #DCEBF5;
+  --mist: #F3F5F6;
+  --creek-mid: #2F77A8;
+  --shadow-soft: 0 2px 8px rgb(22 34 46 / 0.06);
+  --shadow-float: 0 8px 24px rgb(22 34 46 / 0.12);
   --sidebar: oklch(0.985 0 0);
   --sidebar-foreground: oklch(0.145 0 0);
   --sidebar-primary: oklch(0.205 0 0);
@@ -126,10 +134,77 @@
   * {
     @apply border-border outline-ring/50;
   }
-  body {
-    @apply bg-background text-foreground;
-  }
   html {
     @apply font-sans;
+    background: var(--mist);
+  }
+  body {
+    @apply text-foreground;
+    /* Soft club backdrop: sky to mist, two blurred glows, a faint grid. */
+    background:
+      radial-gradient(340px 340px at 0% 0%, rgb(156 199 228 / 0.55), transparent 70%),
+      radial-gradient(320px 320px at 100% 75%, rgb(255 255 255 / 0.9), transparent 70%),
+      linear-gradient(rgb(30 95 140 / 0.05) 1px, transparent 1px) 0 0 / 24px 24px,
+      linear-gradient(90deg, rgb(30 95 140 / 0.05) 1px, transparent 1px) 0 0 / 24px 24px,
+      linear-gradient(var(--sky), var(--mist) 70%);
+    background-attachment: fixed;
+  }
+  ::selection {
+    background: rgb(47 119 168 / 0.25);
+    color: var(--foreground);
+  }
+  :focus-visible {
+    outline: 3px solid rgb(30 95 140 / 0.5);
+    outline-offset: 2px;
+  }
+}
+
+@layer components {
+  /* Content surface: near-opaque, no blur. Glass is only for floating controls. */
+  .surface {
+    background: rgb(255 255 255 / 0.92);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow-soft);
+  }
+  /* Floating controls (map sheet, map Back button): frosted glass with a top highlight. */
+  .glass {
+    background: rgb(246 249 251 / 0.82);
+    border: 1px solid rgb(255 255 255 / 0.9);
+    box-shadow: var(--shadow-float), inset 0 1px 0 rgb(255 255 255 / 0.9);
+  }
+  @supports (backdrop-filter: blur(1px)) {
+    .glass {
+      backdrop-filter: blur(24px) saturate(1.4);
+    }
+  }
+  /* Primary action: creek-blue gradient with a soft top highlight. */
+  .btn-glossy {
+    background: linear-gradient(var(--creek-mid), var(--primary));
+    border: 1px solid rgb(22 34 46 / 0.25);
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.45), 0 6px 16px rgb(30 95 140 / 0.3);
+  }
+  .btn-glossy:hover {
+    background: linear-gradient(var(--primary), var(--primary));
+  }
+  /* Small spaced capitals for step labels and measurements, never body text. */
+  .label-mono {
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+    line-height: 1rem;
+    font-weight: 500;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+  }
+}
+
+/* Reduce Transparency: opaque fills, no blur. */
+@media (prefers-reduced-transparency: reduce) {
+  .glass {
+    background: #F6F9FB;
+    backdrop-filter: none;
+  }
+  .surface {
+    background: #FFFFFF;
   }
 }
