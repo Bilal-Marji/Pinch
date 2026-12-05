@@ -1,4 +1,5 @@
 import type { CapturedPhoto } from "./photo-store";
+import { analyzePhoto } from "@/lib/analyze-photo";
 import type { Verdict } from "@/lib/types";
 
 /** What the Result screen needs from the estimator. */
@@ -6,17 +7,40 @@ export type SaltMeasurement = {
   gramsPerM2: number;
   /** Share of the reference area covered by salt, 0 to 1 */
   coverage: number;
+  /** The fields below are filled in for real photos only, not for the demo samples. */
+  /** Likely range, from how far off the calibration photos were. */
+  lowGramsPerM2?: number;
+  highGramsPerM2?: number;
+  /** Estimated grams inside the marked reference: the number to compare with a scale. */
+  gramsOnReference?: number;
+  /** True when the range crosses 58 or 90, so the verdict is a close call. */
+  borderline?: boolean;
+  /** Things that make the reading less reliable, in plain words. */
+  notes?: string[];
+  /** The marked area seen straight on, with counted salt in red. JPEG data URL. */
+  overlayImage?: string;
+  /** False until the tray test numbers are in lib/calibration.ts. */
+  calibrated?: boolean;
 };
 
 /**
- * PLACEHOLDER until Moeen's estimator (web/lib/salt.ts on api-salt-engine) is
- * merged. Swap the body for: read the photo, flatten the square from
- * `photo.corners`, measureSalt, estimate with the calibration.
- * Until then it returns the example from docs/idea.md so the screens work.
+ * Measures the salt inside the four corners the user marked. Runs on the device.
+ * Throws with a plain message when the corners are crossed or the photo can't be read.
  */
 export async function measurePhoto(photo: CapturedPhoto): Promise<SaltMeasurement> {
-  void photo;
-  return DEMO.too_much;
+  const a = await analyzePhoto({ url: photo.url, corners: photo.corners });
+  return {
+    gramsPerM2: a.gramsPerM2,
+    // Fewer than five grains is "no salt", whatever the pixel count says.
+    coverage: a.verdict === "no_salt" ? 0 : a.coverage,
+    lowGramsPerM2: a.lowGramsPerM2,
+    highGramsPerM2: a.highGramsPerM2,
+    gramsOnReference: a.gramsOnReference,
+    borderline: a.borderline,
+    notes: a.notes.map((n) => n.text),
+    overlayImage: a.overlayImage,
+    calibrated: a.calibrated,
+  };
 }
 
 /** Sample results for /result?demo=<verdict>, for the design check and a backup demo. */
