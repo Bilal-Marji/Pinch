@@ -22,7 +22,7 @@ const TIPS = [
 // Scanner status chip (on top of the photo).
 const CHIP = {
   idle: { icon: ScanSearch, tone: "text-foreground", title: "Looking for salt…", hint: "Drag or tap the circles onto the corners" },
-  salt: { icon: Check, tone: "text-[#1E7F4A] dark:text-[#7CE0A3]", title: "Salt in the square", hint: "Line the circles up with the corners" },
+  salt: { icon: Check, tone: "text-link", title: "Salt in the square", hint: "Line the circles up with the corners" },
   no_salt: { icon: ScanSearch, tone: "text-amber-text", title: "No salt in the square yet", hint: "Aim the square at the salt" },
   misaligned: { icon: Crosshair, tone: "text-foreground", title: "Put each circle on a corner", hint: "Drag them, or tap one then tap the corner" },
 } as const;
@@ -218,7 +218,8 @@ export function PhotoScreen() {
             <span className="text-[13px] leading-[18px] text-muted-foreground">{chip.hint}</span>
           </span>
         </div>
-        <div className="flex flex-1 flex-col justify-center">
+        {/* The photo is sized to the space left here, not a guess at the chrome around it. */}
+        <div className="relative min-h-[280px] flex-1">
           <CornerEditor
             src={photo.url}
             width={photo.width}
