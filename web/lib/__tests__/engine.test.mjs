@@ -191,3 +191,49 @@ test('grains too small to count are flagged', () => {
   const m = measureSalt(scene({ n: 400, seed: 24, rMin: 1.2, rMax: 1.4 }).img);
   assert.ok(m.warnings.includes('grains_too_small'), JSON.stringify({ w: m.warnings, median: m.medianGrainPx, grains: m.grains }));
 });
+
+// ---------- Finding the dark sheet ----------
+import { detectDarkSheet } from '../detect-reference.ts';
+
+function sheetScene(corners, { bg = 185, sheet = 38, w = 320, h = 240, specks = 60, seed = 1 } = {}) {
+  const r = rng(seed), data = new Uint8ClampedArray(w * h * 4);
+  const inside = (x, y) => { let s = 0; for (let i = 0; i < 4; i++) { const a = corners[i], b = corners[(i + 1) % 4]; const c = (b.x - a.x) * (y - a.y) - (b.y - a.y) * (x - a.x); if (c === 0) continue; if (s === 0) s = Math.sign(c); else if (Math.sign(c) !== s) return false; } return true; };
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    const v = (inside(x + 0.5, y + 0.5) ? sheet : bg) + (r() * 2 - 1) * 8, i = (y * w + x) * 4;
+    data[i] = data[i + 1] = data[i + 2] = v; data[i + 3] = 255;
+  }
+  for (let k = 0; k < specks; k++) { const x = (r() * w) | 0, y = (r() * h) | 0, i = (y * w + x) * 4; data[i] = data[i + 1] = data[i + 2] = 235; }
+  return { data, width: w, height: h };
+}
+const worstMiss = (found, truth) => Math.max(...truth.map((t, i) => Math.hypot(found[i].x - t.x, found[i].y - t.y)));
+
+test('finds a dark sheet lying square on a light table', () => {
+  const truth = [{ x: 60, y: 40 }, { x: 260, y: 40 }, { x: 260, y: 200 }, { x: 60, y: 200 }];
+  const found = detectDarkSheet(sheetScene(truth), 0);
+  assert.ok(found, 'nothing found');
+  assert.ok(worstMiss(found, truth) < 6, 'corners off by ' + worstMiss(found, truth));
+});
+
+test('finds a dark sheet photographed at an angle, corners in the right order', () => {
+  const truth = [{ x: 90, y: 50 }, { x: 250, y: 35 }, { x: 290, y: 190 }, { x: 40, y: 215 }];
+  const found = detectDarkSheet(sheetScene(truth, { seed: 2 }), 0);
+  assert.ok(found, 'nothing found');
+  assert.ok(worstMiss(found, truth) < 8, 'corners off by ' + worstMiss(found, truth));
+  assert.ok(quadIsUsable(found, 100));
+});
+
+test('corners are pulled inward so they sit on the dark sheet', () => {
+  const truth = [{ x: 60, y: 40 }, { x: 260, y: 40 }, { x: 260, y: 200 }, { x: 60, y: 200 }];
+  const found = detectDarkSheet(sheetScene(truth));
+  assert.ok(found[0].x > 61 && found[0].y > 41 && found[2].x < 259 && found[2].y < 199, JSON.stringify(found));
+});
+
+test('gives up when there is no clear sheet', () => {
+  const none = [{ x: 0, y: 0 }, { x: 0, y: 0 }, { x: 0, y: 0 }, { x: 0, y: 0 }];
+  assert.equal(detectDarkSheet(sheetScene(none, { specks: 0 })), null, 'plain light table');
+  assert.equal(detectDarkSheet(sheetScene(none, { bg: 45, specks: 200 })), null, 'all dark pavement with salt');
+  const tiny = [{ x: 150, y: 110 }, { x: 170, y: 110 }, { x: 170, y: 130 }, { x: 150, y: 130 }];
+  assert.equal(detectDarkSheet(sheetScene(tiny)), null, 'a small dark object');
+  const tri = [{ x: 40, y: 200 }, { x: 160, y: 30 }, { x: 160, y: 30 }, { x: 280, y: 200 }];
+  assert.equal(detectDarkSheet(sheetScene(tri)), null, 'a dark triangle');
+});

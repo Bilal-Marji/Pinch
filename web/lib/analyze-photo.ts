@@ -1,7 +1,7 @@
 // Browser only. The one function the Result screen calls: photo and corners in,
 // everything it needs to show out. The full photo is measured here on the device.
 
-import { CALIBRATED, CALIBRATION, REFERENCE, SENSITIVITY } from "./calibration";
+import { REFERENCE, saltProfile, type SaltProfile } from "./calibration";
 import { estimate, flattenQuad, flattenedSize, measureSalt, quadIsUsable, type Quad, type Warning } from "./salt";
 import type { CheckRequest, Verdict } from "./types";
 import { isBorderline, reductionPctFor, verdictFor } from "./verdict";
@@ -11,6 +11,8 @@ export type PhotoInput = {
   url: string;
   /** Corners in the photo's own pixels: top left, top right, bottom right, bottom left. */
   corners: Quad;
+  /** Which salt was spread: an id from SALTS in lib/calibration.ts. Uses the default when left out. */
+  saltId?: string;
 };
 
 export type PhotoAnalysis = {
@@ -29,8 +31,10 @@ export type PhotoAnalysis = {
   grains: number;
   /** Things that make the reading less reliable, in plain words. Empty when all is well. */
   notes: { code: Warning; text: string }[];
-  /** False until the tray test has been run and its numbers are in lib/calibration.ts. */
+  /** False until the tray test has been run for this salt and its numbers are in lib/calibration.ts. */
   calibrated: boolean;
+  /** The salt profile the reading was worked out with. */
+  salt: { id: string; name: string; description: string; listedRate: SaltProfile["listedRate"] | null };
   /** The marked area seen straight on, with counted salt in red. JPEG data URL. */
   overlayImage: string;
   /** Ready to POST to /api/check. Null when the verdict is no_salt. */
@@ -89,7 +93,8 @@ export async function analyzePhoto(photo: PhotoInput): Promise<PhotoAnalysis> {
   const flatH = size.height;
   const flat = flattenQuad(ctx.getImageData(0, 0, canvas.width, canvas.height), corners, flatW, flatH);
 
-  const m = measureSalt(flat, undefined, { sensitivity: SENSITIVITY });
+  const salt = saltProfile(photo.saltId);
+  const m = measureSalt(flat, undefined, { sensitivity: salt.sensitivity, maxChroma: salt.maxChroma });
 
   // A large bright area is left out of the count, so a heap of salt would read as almost
   // nothing. No verdict in that case: ask for a retake.
@@ -102,8 +107,8 @@ export async function analyzePhoto(photo: PhotoInput): Promise<PhotoAnalysis> {
     throw new Error("The grains are too small to count in this photo. Move closer, then retake.");
   }
   const referenceM2 = REFERENCE.longSideM * REFERENCE.shortSideM;
-  const est = estimate(m, referenceM2, CALIBRATION);
-  const verdict = verdictFor(est.gramsPerM2, m.grains < 5 ? 0 : m.coverage);
+  const est = estimate(m, referenceM2, salt.calibration);
+  const verdict = verdictFor(est.gramsPerM2, m.grains < salt.minPieces ? 0 : m.coverage);
   const reductionPct = reductionPctFor(est.gramsPerM2);
 
   // Overlay: the straight-on view with counted salt in red.
@@ -136,7 +141,8 @@ export async function analyzePhoto(photo: PhotoInput): Promise<PhotoAnalysis> {
     coverage: m.coverage,
     grains: m.grains,
     notes: m.warnings.map((code) => ({ code, text: NOTE_TEXT[code] })),
-    calibrated: CALIBRATED,
+    calibrated: salt.calibrated,
+    salt: { id: salt.id, name: salt.name, description: salt.description, listedRate: salt.listedRate ?? null },
     overlayImage: overlay.toDataURL("image/jpeg", 0.85),
     checkRequest:
       verdict === "no_salt"
