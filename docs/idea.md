@@ -44,11 +44,14 @@ The 58 g/m² mark is the rate the Ontario study suggests for a moderate winter e
 | Where the estimate runs | The measurement runs in the browser on the full photo. Only a reduced copy (longest side 1024px, location data removed) goes to Claude for the usability check. We store nothing. Do not say the photo never leaves the phone. |
 | AI provider | Claude API (Moeen's credit). This overrides "Gemini or OpenAI" in CLAUDE.md. |
 | Workshop we implement | EMKAL (owning your data): measurement on the device, location data stripped before upload, no accounts, nothing stored by us. Risk: the workshop is at 3:30, after the 3:15 freeze. We build these before the freeze, then check after the workshop that our claim matches what it taught. Only wording changes after that. |
-| Reference object | Demo: the dark tray itself, with its size measured. Real use: a fixed-size square frame on the pavement. Final size set at the 11:15 kill test. |
+| Reference object | Half a sheet of black construction paper, 55.8 by 35.5 cm (`REFERENCE` in `web/lib/calibration.ts`). The app can find the dark sheet and place the corners for the user (`suggestCorners`, #15); the user adjusts them. |
+| Salt types | Each salt has its own calibration profile (`SALTS` in `web/lib/calibration.ts`). Default: ICESHIELD Premium ice melter, the demo salt. Only offer a salt once its `calibrated` is true. |
+| Live weather | Owned and written by Bilal (see "Live weather" below). Forecast shown as context only; no change to the 58 and 90 marks without a sourced number. |
 
 ## What we're cutting
 
 - Snow, wet pavement and light concrete
+- Sidewalks and other light or coloured surfaces. Not built today: in the pitch as "what's next" (a small dark sample mat, then telling grains apart by shape) and as the honest limitation
 - Accounts, history and a photo log (and any "legal protection" framing)
 - Anything for pedestrians
 - Live chloride numbers per creek, salt prices, and any savings figure other than the study's worked example
@@ -141,18 +144,26 @@ Output (JSON):
 - Town of Oakville catch basins (26,071 in service) and Conservation Halton watershed areas: https://maps.oakville.ca/oakgis/rest/services
 - Iroquois Ridge High School is inside the Sixteen Mile Creek watershed area (checked against the bundled data).
 
-To confirm before it goes on screen: "1 g of road salt is enough to take about 5 litres of water to the chloride limit". Our calculation: 1 g of NaCl holds about 607 mg of chloride, and 607 / 120 mg/L is about 5 L, using the CCME long-term guideline for aquatic life (120 mg/L): https://ccme.ca/en/res/chloride-en-canadian-water-quality-guidelines-for-the-protection-of-aquatic-life.pdf. Someone must open the PDF and confirm the 120 mg/L figure, then label it on screen as our calculation.
-
 Pitch only, never on screen: we searched and could not find an app or paper that estimates salt amount from a photo. Say "we couldn't find one", not "none exists".
 
 Do not state as fact: chloride mg/L per creek, how salt contracts are billed, how much salt the Town of Oakville uses, any price or savings figure other than the ones sourced above.
+
+## Live weather (Bilal)
+
+Bilal writes this feature. Moeen and Nathan don't create or edit its files; Nathan only adds its line to the Result screen.
+
+- **Why:** the 58 g/m² mark is for a moderate storm. Whether ice, snow or freezing rain is actually coming decides whether salting is needed at all, which is often the biggest saving.
+- **What it does:** `GET /api/weather?lat=..&lng=..` returns the next 12 hours for the user's spot from a free forecast service with no key (Open-Meteo or Environment Canada open data): lowest temperature, snow, rain, and whether freezing rain is expected, plus a short plain sentence and the source.
+- **On screen:** one line on the Result screen, for example "Freezing rain expected tonight in Oakville" or "No snow or ice in the next 12 hours, so this salt may not be needed yet." Credit the forecast source on screen and on Sources.
+- **Rules:** context only. It never changes the 58 and 90 marks or suggests a different rate unless that number comes from a source we have checked and added below. If the forecast call fails, the Result screen shows no weather line; nothing else breaks.
+- The exact response shape is Bilal's call and goes here once the route exists.
 
 ## Who owns what
 
 | Person | Role | Owns |
 | --- | --- | --- |
-| Bilal | Integrator: GitHub and backend setup | The repo, `main`, PR reviews and merges, the stack, Vercel, env vars, the Claude connection, this file. Audits all code before merge. Calls the 1:30 checkpoint. |
-| Moeen | Builder and pitch | The estimator and calibration (`web/lib/`), bundled map data (`web/lib/data/`), API routes (`web/app/api/`), Claude prompts. Also the pitch script, slides and the Devpost write-up, starting at 2:00. |
+| Bilal | Integrator: GitHub and backend setup | The repo, `main`, PR reviews and merges, the stack, Vercel, env vars, the Claude connection, this file. The live weather feature: `web/app/api/weather/`, `web/lib/weather.ts` and the `Weather` types in `web/lib/types.ts`. Audits all code before merge. Calls the 1:30 checkpoint. |
+| Moeen | Builder and pitch | The estimator, salt profiles and calibration (`web/lib/`), bundled map data (`web/lib/data/`), API routes (`web/app/api/`) except `/api/weather`, Claude prompts. Also the pitch script, slides and the Devpost write-up, starting at 2:00. |
 | Nathan | UI and design | `DESIGN.md`, every screen (`web/app/` pages), components (`web/components/`). Approves anything visual. Runs the 3:15 design check. |
 | All three | Errands | Road salt, a dark tray, a kitchen scale, and the custodian's name and quote. |
 
