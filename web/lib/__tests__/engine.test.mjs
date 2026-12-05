@@ -1,0 +1,171 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { measureSalt, bestCalibration, fitCalibration, estimate, flattenQuad, quadIsUsable } from '../salt.ts';
+import { verdictFor, reductionPctFor, isBorderline } from '../verdict.ts';
+import { createDrainLookup } from '../drainLookup.ts';
+                                                              
+
+const W = 1600, H = 1200, TRAY_M2 = 0.12;
+function rng(seed        ) { return () => { seed |= 0; seed = (seed + 0x6d2b79f5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+
+                                           
+function scene(o                                                                                                                                  )        {
+  const r = rng(o.seed), data = new Uint8ClampedArray(W * H * 4);
+  const base = o.base ?? 40, noise = o.noise ?? 6;
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    const v = base + (35 * x) / W + (r() * 2 - 1) * noise, i = (y * W + x) * 4;
+    data[i] = data[i + 1] = data[i + 2] = v; data[i + 3] = 255;
+  }
+  const [bx0, by0, bx1, by1] = o.box ?? [40, 40, W - 40, H - 40];
+  let volume = 0;
+  for (let k = 0; k < o.n; k++) {
+    const rad = (o.rMin ?? 4) + r() * ((o.rMax ?? 9) - (o.rMin ?? 4));
+    const cx = bx0 + r() * (bx1 - bx0), cy = by0 + r() * (by1 - by0);
+    volume += rad * rad * rad;
+    for (let dy = -Math.ceil(rad); dy <= Math.ceil(rad); dy++) for (let dx = -Math.ceil(rad); dx <= Math.ceil(rad); dx++) {
+      if (dx * dx + dy * dy > rad * rad) continue;
+      const x = Math.round(cx + dx), y = Math.round(cy + dy);
+      if (x < 0 || y < 0 || x >= W || y >= H) continue;
+      const i = (y * W + x) * 4, v = 200 + r() * 45;
+      data[i] = data[i + 1] = data[i + 2] = v;
+    }
+  }
+  return { img: { data, width: W, height: H }, volume };
+}
+function paint(img      , x0        , y0        , x1        , y1        , rgb                          ) {
+  const d = img.data                     ;
+  for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) { const i = (y * W + x) * 4; d[i] = rgb[0]; d[i + 1] = rgb[1]; d[i + 2] = rgb[2]; }
+}
+const GRAMS_PER_VOLUME = 12 / 100000; // makes a few hundred grains weigh a few grams
+const sample = (s       )                    => { const m = measureSalt(s.img); return { areaLoad: m.areaLoad, volumeLoad: m.volumeLoad, regionM2: TRAY_M2, grams: s.volume * GRAMS_PER_VOLUME }; };
+
+test('empty tray reads as no salt', () => {
+  const m = measureSalt(scene({ n: 0, seed: 1 }).img);
+  assert.equal(m.grains, 0); assert.equal(m.coverage, 0); assert.equal(verdictFor(0, m.coverage), 'no_salt'); assert.deepEqual(m.warnings, []);
+});
+
+test('a grainy, noisy photo of an empty tray is still no salt', () => {
+  const m = measureSalt(scene({ n: 0, seed: 2, noise: 25 }).img);
+  assert.equal(verdictFor(0, m.coverage), 'no_salt', `coverage ${m.coverage}, grains ${m.grains}, thr ${m.thresholdUsed}`);
+});
+
+test('three weighed amounts separate and predict each other within 15%', () => {
+  const samples = [scene({ n: 120, seed: 3 }), scene({ n: 240, seed: 4 }), scene({ n: 480, seed: 5 })].map(sample);
+  assert.ok(samples[0].areaLoad < samples[1].areaLoad && samples[1].areaLoad < samples[2].areaLoad);
+  for (const model of ['area', 'volume']         ) {
+    const f = fitCalibration(samples, model);
+    for (const e of f.errors) assert.ok(Math.abs(e) < 0.15, `${model} error ${e}`);
+  }
+});
+
+test('volume model stays accurate when grain size changes, area model does not', () => {
+  const cal = [scene({ n: 150, seed: 6 }), scene({ n: 300, seed: 7 }), scene({ n: 600, seed: 8 })].map(sample);
+  const area = fitCalibration(cal, 'area'), vol = fitCalibration(cal, 'volume');
+  const big = scene({ n: 120, seed: 9, rMin: 9, rMax: 12 }), mBig = measureSalt(big.img);
+  const truth = (big.volume * GRAMS_PER_VOLUME) / TRAY_M2;
+  const errVol = (vol.k * mBig.volumeLoad * Math.sqrt(TRAY_M2) - truth) / truth;
+  const errArea = (area.k * mBig.areaLoad - truth) / truth;
+  assert.ok(Math.abs(errVol) < 0.15, `volume error ${errVol}`);
+  assert.ok(Math.abs(errArea) > Math.abs(errVol), `area ${errArea} vs volume ${errVol}`);
+});
+
+test('a reflection is left out and barely moves the estimate', () => {
+  const a = scene({ n: 300, seed: 10 }), b = scene({ n: 300, seed: 10 });
+  paint(b.img, 600, 400, 900, 620, [235, 235, 235]);
+  const ma = measureSalt(a.img), mb = measureSalt(b.img);
+  assert.ok(mb.warnings.includes('bright_patch'));
+  assert.ok(mb.brightPatchShare > 0.02);
+  assert.ok(Math.abs(mb.areaLoad - ma.areaLoad) / ma.areaLoad < 0.1, `${ma.areaLoad} vs ${mb.areaLoad}`);
+});
+
+test('a yellow paint line is not counted as salt', () => {
+  const a = scene({ n: 300, seed: 11 }), b = scene({ n: 300, seed: 11 });
+  paint(b.img, 0, 500, W, 512, [225, 190, 40]);
+  const ma = measureSalt(a.img), mb = measureSalt(b.img);
+  assert.ok(Math.abs(mb.coverage - ma.coverage) / ma.coverage < 0.05, `${ma.coverage} vs ${mb.coverage}`);
+});
+
+test('a light surface is flagged', () => {
+  assert.ok(measureSalt(scene({ n: 300, seed: 12, base: 170 }).img).warnings.includes('too_light'));
+});
+
+test('salt dumped in one corner is flagged as patchy', () => {
+  const m = measureSalt(scene({ n: 300, seed: 13, box: [60, 60, 500, 420] }).img);
+  assert.ok(m.warnings.includes('patchy'), JSON.stringify(m.warnings));
+  assert.ok(!measureSalt(scene({ n: 300, seed: 13 }).img).warnings.includes('patchy'));
+});
+
+test('salt outside the chosen region is ignored', () => {
+  const s = scene({ n: 300, seed: 14, box: [900, 60, 1500, 1100] });
+  assert.equal(measureSalt(s.img, { x: 0, y: 0, w: 800, h: 1200 }).grains, 0);
+  assert.ok(measureSalt(s.img, { x: 800, y: 0, w: 800, h: 1200 }).grains > 250);
+});
+
+test('verdict thresholds and the reduction figure', () => {
+  const salt = 0.02;
+  assert.equal(verdictFor(58, salt), 'within_rate');
+  assert.equal(verdictFor(58.1, salt), 'too_much');
+  assert.equal(verdictFor(90, salt), 'too_much');
+  assert.equal(verdictFor(90.1, salt), 'far_too_much');
+  assert.equal(verdictFor(120, 0.0001), 'no_salt');
+  assert.equal(reductionPctFor(74.2), 22); assert.equal(reductionPctFor(58), 0); assert.equal(reductionPctFor(40), 0); assert.equal(reductionPctFor(116), 50);
+});
+
+test('calibration picks a model, gives a range, and flags close calls', () => {
+  const cal = bestCalibration([scene({ n: 150, seed: 15 }), scene({ n: 300, seed: 16 }), scene({ n: 600, seed: 17 })].map(sample), 'test salt', '2026-12-05');
+  assert.ok(cal.k > 0 && cal.relError >= 0.1 && cal.samples === 3);
+  const m = measureSalt(scene({ n: 300, seed: 18 }).img), e = estimate(m, TRAY_M2, cal);
+  assert.ok(e.low < e.gramsPerM2 && e.gramsPerM2 < e.high);
+  assert.ok(Math.abs(e.gramsInRegion - e.gramsPerM2 * TRAY_M2) < 1e-9);
+  assert.equal(isBorderline(54, 66), true);
+  assert.equal(isBorderline(63, 77), false);
+});
+
+test('a full-size photo is measured quickly', () => {
+  const s = scene({ n: 600, seed: 19 }); const t = performance.now(); measureSalt(s.img); const ms = performance.now() - t;
+  assert.ok(ms < 1500, `${ms} ms`);
+  console.log(`measure time ${ms.toFixed(0)} ms`);
+});
+
+test('flattening the marked corners keeps only what is inside them', () => {
+  const s = scene({ n: 300, seed: 20, box: [900, 60, 1500, 1100] });
+  const right = flattenQuad(s.img, [{ x: 800, y: 0 }, { x: 1600, y: 0 }, { x: 1600, y: 1200 }, { x: 800, y: 1200 }], 800, 1200);
+  const left = flattenQuad(s.img, [{ x: 0, y: 0 }, { x: 800, y: 0 }, { x: 800, y: 1200 }, { x: 0, y: 1200 }], 800, 1200);
+  assert.ok(measureSalt(right).grains > 250);
+  assert.equal(measureSalt(left).grains, 0);
+});
+
+test('a photo taken at an angle measures close to the straight-on one', () => {
+  const s = scene({ n: 400, seed: 21 });
+  const straight = measureSalt(s.img).coverage;
+  // Squash the scene into a trapezoid, as a camera off to one side would, then flatten it back.
+  const quad = [{ x: 300, y: 200 }, { x: 1300, y: 260 }, { x: 1500, y: 1100 }, { x: 100, y: 1000 }];
+  const skew = flattenQuad(s.img, [{ x: -260, y: -330 }, { x: 1790, y: -260 }, { x: 1570, y: 1330 }, { x: -90, y: 1500 }], 1600, 1200);
+  assert.ok(skew.width === 1600 && quadIsUsable(quad));
+  const full = flattenQuad(s.img, [{ x: 0, y: 0 }, { x: 1600, y: 0 }, { x: 1600, y: 1200 }, { x: 0, y: 1200 }], 1600, 1200);
+  assert.ok(Math.abs(measureSalt(full).coverage - straight) / straight < 0.03, 'identity flatten changed the reading');
+  const tilted = flattenQuad(full, quad, 1000, 840), back = measureSalt(tilted);
+  assert.ok(back.grains > 100, 'grains lost after flattening: ' + back.grains);
+  assert.ok(Math.abs(back.coverage - straight) / straight < 0.25, 'coverage ' + back.coverage + ' vs ' + straight);
+});
+
+test('crossed or collapsed corners are rejected', () => {
+  assert.equal(quadIsUsable([{ x: 0, y: 0 }, { x: 100, y: 100 }, { x: 100, y: 0 }, { x: 0, y: 100 }]), false);
+  assert.equal(quadIsUsable([{ x: 5, y: 5 }, { x: 6, y: 5 }, { x: 6, y: 6 }, { x: 5, y: 6 }]), false);
+  assert.equal(quadIsUsable([{ x: 0, y: 0 }, { x: 400, y: 0 }, { x: 400, y: 300 }, { x: 0, y: 300 }]), true);
+  assert.equal(quadIsUsable([{ x: 0, y: 300 }, { x: 400, y: 300 }, { x: 400, y: 0 }, { x: 0, y: 0 }]), true);
+  assert.throws(() => flattenQuad(scene({ n: 0, seed: 22 }).img, [{ x: 0, y: 0 }, { x: 100, y: 100 }, { x: 100, y: 0 }, { x: 0, y: 100 }], 100, 100));
+});
+
+test('drain and watershed lookup on known places', () => {
+  const dir = new URL('../data/', import.meta.url);
+  const lookup = createDrainLookup(JSON.parse(readFileSync(new URL('drains.json', dir), 'utf8')), JSON.parse(readFileSync(new URL('watersheds.json', dir), 'utf8')));
+  const school = lookup(43.4893703, -79.6988424);
+  assert.equal(school.creek, 'Sixteen Mile Creek');
+  assert.ok(school.drain && school.drain.distanceM < 150);
+  assert.equal(lookup(43.3945, -79.713).creek, 'Bronte Creek');
+  const toronto = lookup(43.6534, -79.3841);
+  assert.equal(toronto.drain, null); assert.equal(toronto.creek, null);
+  assert.throws(() => lookup(NaN, 1));
+});
