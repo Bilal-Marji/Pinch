@@ -17,6 +17,7 @@ import { reducePhoto } from "./reduce-photo";
 import { PRIMARY_BUTTON, SECONDARY_BUTTON, Screen, TYPE } from "./screen";
 import { ResultEvidence, SheetGrams } from "./result-evidence";
 import { VerdictBadge } from "./verdict-badge";
+import { WeatherLine } from "./weather-line";
 
 type State =
   | { kind: "measuring" }
@@ -242,6 +243,7 @@ export function ResultScreen() {
             ))}
           </ul>
         )}
+        <WeatherLine />
       </section>
 
       <ResultEvidence m={m} />
