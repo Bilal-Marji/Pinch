@@ -61,11 +61,22 @@ The 58 g/m² mark is the rate the Ontario study suggests for a moderate winter e
 
 ## Screens
 
-1. **Start:** name, tagline, one-line explanation, **Check my salt** button, the scope note.
-2. **Photo:** camera or upload, then drag four handles onto the corners of the reference square. Retake if the measurement or the AI says the photo isn't usable.
-3. **Result:** grams per m², the verdict badge, a bar showing where the number sits against 58 and 90 g/m², Claude's one-line verdict and the source citation. A separate "No salt found" state with a retake button.
-4. **Map:** the user's spot, the nearest catch basin and the name of the creek watershed the spot is in. If the watershed is Sixteen Mile Creek or Fourteen Mile Creek, a note that Conservation Halton lists a monitoring site on that creek among those where at least one sample in a recent five-year period exceeded the provincial chloride guideline, with the source. If the spot is outside the mapped area, say so. Credit to Town of Oakville open data and Conservation Halton.
-5. **Sources:** every fact and link shown in the app.
+These are the screens as they will be once #12 (the "salt glass" design, DESIGN.md v4) and #18 (corner placement and the counted-salt picture) are merged. Every screen has a "Step N of 3" top bar and an Automatic / Light / Dark switch at the top right.
+
+1. **Start:** "Pinch.", tagline, a picture of the reference square, three numbered steps, the scope note (bare, dry, dark pavement), **Check my salt**, and **Try it with a sample photo** (`/result?demo=too_much`, labelled "Sample result, not from your photo") as a reliable demo path.
+2. **Photo:** three tips, including "fill most of the screen". **Take photo**, or **Choose a photo instead**. After the photo, the app places the four corners on the dark sheet (`suggestCorners`) and the user only adjusts them: drag a handle, or tap a handle then tap the photo. A status chip on the photo says "Salt in the square" or "No salt in the square yet". **Check this photo**, or **Retake**.
+3. **Result:** shimmer while measuring, then grams per m², the verdict badge, a bar marked "Storm rate 58" and "Typical lot 90", the advice sentence plus Claude's observation, the measuring notes, "Likely between X and Y" when the range is wide, and the source. "What we counted": the square seen straight on with every counted grain marked (real photos only). **See where it goes**, or **Check again** (always a fresh photo). States: no photo yet, no salt found, photo not usable (reason plus **Retake photo**), and a fallback if the photo check fails.
+4. **Map:** location is asked only after **Use my location**, with a one-line reason first; **Use a sample spot in Oakville** if location is off, labelled "Sample spot". Markers labelled "You" and "Storm drain", a dashed line between them, and a glass sheet with the watershed sentence, the drain distance, the chloride note for Sixteen Mile Creek or Fourteen Mile Creek, and credits. Empty states for no drain within 300 m and outside the mapped area.
+5. **Sources:** every fact and link shown in the app, as one list.
+6. **404:** branded page with a way back to Start.
+
+### Nathan's next steps (in order)
+
+1. **Merge #18 into `ui-glass`.** It places the corners on the sheet automatically and adds "What we counted". Without it the default corners measure only the middle of the sheet and read about 35% high. Choose the mark colour: red also means "far too much" on the badge.
+2. **Show the salt on the Result screen:** "Salt: ICESHIELD Premium ice melter" from `result.salt.name`. The calibration is for that product only, so the user should see which one was assumed.
+3. **Salt picker on the Photo screen: only once a second salt is calibrated.** List only `SALTS` entries with `calibrated: true`, pass the chosen id as `saltId` to `analyzePhoto`. With one calibrated salt, show the name on Result instead of a one-item menu.
+4. **Weather line on Result:** Bilal is writing `/api/weather` (see "Live weather"). Leave a spot for one line under the advice; it shows nothing if the call fails.
+5. Then tell Bilal #12 is ready to merge. He merges with a merge commit so Vercel deploys it.
 
 ## API routes
 
