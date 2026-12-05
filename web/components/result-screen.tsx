@@ -1,5 +1,6 @@
 "use client";
 
+import { TriangleAlert } from "lucide-react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
@@ -184,21 +185,22 @@ export function ResultScreen() {
           <CountUp to={m.gramsPerM2} className={TYPE.figure} />
           <span className="text-[22px] leading-7 text-muted-foreground">g per m²</span>
         </p>
-        {hasRange && (
+        {/* One quiet line: which salt, and how sure we are. */}
+        {(hasRange || m.saltName) && (
           <p className={cn(TYPE.caption, "text-muted-foreground")}>
-            Likely between {Math.round(m.lowGramsPerM2!)} and {Math.round(m.highGramsPerM2!)} g per m²
-            {m.borderline ? ", so this is a close call." : "."}
+            {m.saltName}
+            {m.saltName && hasRange && " · "}
+            {hasRange &&
+              `likely ${Math.round(m.lowGramsPerM2!)} to ${Math.round(m.highGramsPerM2!)} g per m²${m.borderline ? ", a close call" : ""}`}
           </p>
         )}
         <SheetGrams m={m} />
         {!photoTaken && (
           <p className={cn(TYPE.caption, "text-muted-foreground")}>Sample result, not from your photo.</p>
         )}
-        {m.saltName && (
-          <p className={cn(TYPE.caption, "text-muted-foreground")}>Salt: {m.saltName}</p>
-        )}
         {m.saltName && m.calibrated === false && (
-          <p className={cn(TYPE.caption, "text-amber-text")}>
+          <p className={cn(TYPE.caption, "flex items-start gap-1.5 text-amber-text")}>
+            <TriangleAlert className="mt-0.5 size-4 shrink-0" aria-hidden />
             Estimate only: this salt hasn&apos;t had its own tray test yet, so the real amount could be quite different.
           </p>
         )}
@@ -239,14 +241,14 @@ export function ResultScreen() {
       <ResultEvidence m={m} />
 
       {m.overlayImage && (
-        <section aria-label="What we counted" className="surface flex flex-col gap-3 p-5">
+        <section aria-label="What we counted" className="surface flex flex-col gap-2.5 p-3 pb-3.5">
           {/* eslint-disable-next-line @next/next/no-img-element -- made on the device from the user's photo */}
           <img
             src={m.overlayImage}
             alt="Your square seen from straight above, with the salt we counted marked in red"
-            className="h-auto w-full rounded-[4px]"
+            className="max-h-64 w-full rounded-[12px] bg-black object-contain"
           />
-          <p className={cn(TYPE.caption, "text-muted-foreground")}>
+          <p className={cn(TYPE.caption, "px-1 text-muted-foreground")}>
             Red marks every grain we counted in your square.
           </p>
         </section>

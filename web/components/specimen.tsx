@@ -41,8 +41,8 @@ export function Specimen() {
       ))}
       {corners.map(([x, y], i) => (
         <g key={i}>
-          <circle cx={x} cy={y} r="10" fill="url(#chrome)" stroke="rgb(22 34 46 / 0.35)" />
-          <circle cx={x} cy={y} r="2.5" fill="#1E5F8C" />
+          <circle cx={x} cy={y} r="7" fill="url(#chrome)" stroke="rgb(22 34 46 / 0.35)" />
+          <circle cx={x} cy={y} r="1.8" fill="#0071E3" />
         </g>
       ))}
     </svg>
