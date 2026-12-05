@@ -9,6 +9,10 @@ export type SaltProfile = {
   id: string;
   /** Name shown to the user. */
   name: string;
+  /** One line saying what the product is, for the picker and the result. */
+  description: string;
+  /** A spreading rate published for this exact product, when one exists, with where it comes from. */
+  listedRate?: { gramsPerM2: number; label: string; href: string };
   /** False while the numbers below are estimates and no tray test has been done for it. */
   calibrated: boolean;
   calibration: Calibration;
@@ -26,26 +30,35 @@ export type SaltProfile = {
 // Screens should only offer salts where `calibrated` is true, once at least one is.
 export const SALTS: SaltProfile[] = [
   {
-    id: "coarse-driveway",
-    name: "Coarse driveway ice salt",
+    id: "iceshield",
+    name: "ICESHIELD Premium ice melter",
+    // Tillsonbrands safety data sheet (2017): "Other Identifiers: Sodium Chloride, Rock Salt".
+    description: "Rock salt with calcium magnesium acetate added",
+    listedRate: {
+      // 44 lb is 19,958 g and 10,000 sq ft is 929 m2: 21.5 g/m2. The maker publishes no rate.
+      gramsPerM2: 21.5,
+      label: "A retailer lists coverage of 10,000 sq ft per 44 lb bag",
+      href: "https://www.siteone.ca/en/iceshield-ice-shield-premium-ice-melter-w-cma-20-kg/p/463134",
+    },
     calibrated: false,
-    calibration: { model: "volume", k: 1_500_000, relError: 0.3, samples: 0, salt: "coarse driveway ice salt (not yet calibrated)", date: "2026-12-05" },
-    minPieces: 2,
+    calibration: { model: "area", k: 6500, relError: 0.3, samples: 0, salt: "ICESHIELD Premium ice melter (estimate, not yet calibrated)", date: "2026-12-05" },
+    minPieces: 5,
     maxChroma: 70,
     sensitivity: 40,
   },
   {
-    id: "fine-rock-salt",
-    name: "Fine rock salt",
+    id: "plain-rock-salt",
+    name: "Plain rock salt",
+    description: "Not measured yet: it needs its own tray test",
     calibrated: false,
-    calibration: { model: "area", k: 6500, relError: 0.3, samples: 0, salt: "fine rock salt (estimate, not yet calibrated)", date: "2026-12-05" },
+    calibration: { model: "area", k: 6500, relError: 0.3, samples: 0, salt: "plain rock salt (estimate, not yet calibrated)", date: "2026-12-05" },
     minPieces: 5,
     maxChroma: 70,
     sensitivity: 40,
   },
 ];
 
-export const DEFAULT_SALT_ID = "coarse-driveway";
+export const DEFAULT_SALT_ID = "iceshield";
 
 /** The profile for an id, or the default one when the id is missing or unknown. */
 export function saltProfile(id?: string | null): SaltProfile {

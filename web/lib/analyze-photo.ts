@@ -1,7 +1,7 @@
 // Browser only. The one function the Result screen calls: photo and corners in,
 // everything it needs to show out. The full photo is measured here on the device.
 
-import { REFERENCE, saltProfile } from "./calibration";
+import { REFERENCE, saltProfile, type SaltProfile } from "./calibration";
 import { estimate, flattenQuad, flattenedSize, measureSalt, quadIsUsable, type Quad, type Warning } from "./salt";
 import type { CheckRequest, Verdict } from "./types";
 import { isBorderline, reductionPctFor, verdictFor } from "./verdict";
@@ -34,7 +34,7 @@ export type PhotoAnalysis = {
   /** False until the tray test has been run for this salt and its numbers are in lib/calibration.ts. */
   calibrated: boolean;
   /** The salt profile the reading was worked out with. */
-  salt: { id: string; name: string };
+  salt: { id: string; name: string; description: string; listedRate: SaltProfile["listedRate"] | null };
   /** The marked area seen straight on, with counted salt in red. JPEG data URL. */
   overlayImage: string;
   /** Ready to POST to /api/check. Null when the verdict is no_salt. */
@@ -142,7 +142,7 @@ export async function analyzePhoto(photo: PhotoInput): Promise<PhotoAnalysis> {
     grains: m.grains,
     notes: m.warnings.map((code) => ({ code, text: NOTE_TEXT[code] })),
     calibrated: salt.calibrated,
-    salt: { id: salt.id, name: salt.name },
+    salt: { id: salt.id, name: salt.name, description: salt.description, listedRate: salt.listedRate ?? null },
     overlayImage: overlay.toDataURL("image/jpeg", 0.85),
     checkRequest:
       verdict === "no_salt"
