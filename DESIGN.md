@@ -62,7 +62,7 @@ Two soft colour glows (CSS, blur 40px) and seven 3D salt chunks drawn as **line 
 
 ## Type
 
-Atkinson Hyperlegible, 400 and 700 only. **Bold only** for the big number, screen titles, the sheet heading, the main button label and the verdict badge. Everything else is regular weight, including links, steps, units and the step label.
+Atkinson Hyperlegible, 400 and 700 only. **Bold only** for the big number, screen titles, the sheet heading, panel headings, the main button label and the verdict badge. Everything else is regular weight, including links, steps, units and the step label.
 
 | Style | Size / line | Weight | Use |
 | --- | --- | --- | --- |
@@ -70,6 +70,7 @@ Atkinson Hyperlegible, 400 and 700 only. **Bold only** for the big number, scree
 | figure | 104 / 96, -0.04em | 700 | The grams number |
 | title | 30 / 36 | 700 | Screen titles |
 | heading | 22 / 28 | 700 | Map sheet heading |
+| panel | 17 / 24 | 700 | The heading at the top of a panel ("Which salt did you spread?", "What it adds up to") |
 | body | 17 / 25 | 400 | Text |
 | small | 15 / 20 | 400 | Step label, chip title |
 | caption | 13-14 / 18-20 | 400 | Bar labels, sources, credits |
@@ -87,17 +88,18 @@ No spaced capitals and no eyebrow labels above headings. Paragraphs use `text-wr
 
 1. **Start**: theme switch, "Pinch." and the tagline, one panel with the square picture and three numbered steps, then **Check my salt** and **Try it with a sample photo** (`/result?demo=too_much`, labelled as a sample).
 2. **Photo**: "Take a photo"; a panel "Which salt did you spread?" with a native dropdown (48px, 14px corners, see-through fill, hairline border, chevron at the right). It starts on "Pick an option" in grey, and **Take photo** and **Choose a photo instead** stay disabled, with "Pick which salt you spread first." above them, until a salt is picked. Under the dropdown, one caption line describes the chosen salt: "Measured in our tray test." for a calibrated salt, or an amber "Estimate only" line with a warning icon for the rest. Then a picture of the phone held over the square, and three tips: "Take a photo of the salted pavement.", "Hold the phone above it so it fills most of the screen.", "Works on bare, dry, dark pavement." **Take photo** and **Choose a photo instead**.
-3. **Scanner** (after the photo, follows light or dark mode): a frosted viewfinder runs from the top bar down to the buttons, with a glass status chip at its top and the photo centred below it, chrome corner handles and a loupe while dragging. The chip says:
+3. **Scanner** (after the photo, follows light or dark mode): a frosted viewfinder runs from the top bar down to the buttons, with a glass status chip at its top (icon in `link` blue, never green) and the photo centred below it, as large as the space allows, chrome corner handles and a loupe while dragging. The chip says:
    - "Salt in the square" / "Line the circles up with the corners"
    - "No salt in the square yet" / "Aim the square at the salt"
    - "Put each circle on a corner" / "Drag them, or tap one then tap the corner"
 
    The chip uses a quick brightness check (`components/salt-check.ts`); the real measurement runs after **Check this photo**.
-4. **Result**: shimmer placeholders while measuring; then the number counting up with "g per m²", one quiet line with the salt and range ("Plain rock salt · likely 65 to 120 g per m², a close call"), an amber "Estimate only" line for uncalibrated salts, or "Sample result, not from your photo", the verdict badge, one panel with the bar (marks labelled "Storm rate 58" and "Typical lot 90") and the advice, then the "What we counted" panel (the flattened square with counted grains in red, capped at 256px), then the source. Retake and Check again always start a fresh photo.
+4. **Result**: shimmer placeholders while measuring; then the number counting up with "g per m²", one quiet line with the salt and range ("Plain rock salt · likely 65 to 120 g per m², a close call"), an amber "Estimate only" line for uncalibrated salts, "About 14 g on your sheet" (the number to check on a kitchen scale), or "Sample result, not from your photo", the verdict badge, one panel with the bar (marks labelled "Storm rate 58" and "Typical lot 90"), the advice and, when `/api/weather` answers, one caption line of forecast for Oakville with a cloud icon and its source (nothing at all if the call fails), then "What it adds up to" (water and a winter of salt on a parking lot, only for calibrated rock salt over the storm rate), then the "What we counted" panel (the flattened square with counted grains in red, capped at 256px), then the source. Retake and Check again always start a fresh photo.
 5. **Location**: "Where does it wash to?", why location is needed, **Use my location** or **Use a sample spot in Oakville**.
 6. **Map**: OpenStreetMap with "You" and "Storm drain" labels and a dashed line between them, a "Sample spot" chip when relevant, glass Back, and a glass sheet with the watershed, the drain distance, the chloride note and **Done**. Dark mode dims and inverts the tiles. The OSM credit sits top right.
-7. **Sources**: every fact with its source link, in one panel.
-8. **404**: "Nothing here." and **Back to Pinch**.
+7. **Sources**: "How accurate is it?" (the tray test table: on the scale, the app measured, off by), "Your photo and your data" (what happens to the photo and location), then every fact with its source link, in one panel.
+8. **Plan** (`/plan`, linked from Start as "Not salted yet? Work out how much to use."): "How much should I use?", length and width fields in one panel, then a panel with the most a moderate storm needs for that area as a big figure, and **Check what I put down**.
+9. **404**: "Nothing here." and **Back to Pinch**.
 
 ## Writing
 
