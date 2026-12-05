@@ -52,9 +52,9 @@ export function PlanScreen() {
         Enter the size of the area you&apos;re about to salt. We work out the most a moderate storm needs.
       </p>
 
-      <div className="grid grid-cols-2 gap-3">
+      <div className="surface grid grid-cols-2 gap-3 p-4">
         <label htmlFor={lengthId} className="flex flex-col gap-1.5">
-          <span className={TYPE.label}>Length in metres</span>
+          <span className={cn(TYPE.label, "text-muted-foreground")}>Length in metres</span>
           <Input
             id={lengthId}
             inputMode="decimal"
@@ -64,7 +64,7 @@ export function PlanScreen() {
           />
         </label>
         <label htmlFor={widthId} className="flex flex-col gap-1.5">
-          <span className={TYPE.label}>Width in metres</span>
+          <span className={cn(TYPE.label, "text-muted-foreground")}>Width in metres</span>
           <Input
             id={widthId}
             inputMode="decimal"

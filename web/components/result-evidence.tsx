@@ -30,7 +30,7 @@ export function ResultEvidence({ m }: { m: SaltMeasurement }) {
   if (impact.overGramsPerM2 <= 0) return null;
   return (
     <section aria-label="What it adds up to" className="surface flex flex-col gap-3 p-5">
-      <h2 className={cn(TYPE.label, "text-muted-foreground")}>What it adds up to</h2>
+      <h2 className={TYPE.panel}>What it adds up to</h2>
       <p className={TYPE.body}>
         About {short(impact.litresOnSheet)} litres of fresh water. That is how much the {short(impact.overGramsOnSheet)} g
         over the storm rate on this sheet brings to Canada&apos;s long-term chloride guideline.

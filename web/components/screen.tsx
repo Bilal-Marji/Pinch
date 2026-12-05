@@ -14,6 +14,8 @@ export const TYPE = {
   figure: "text-[104px] leading-[96px] font-bold tabular-nums tracking-[-0.04em]",
   title: "text-[30px] leading-[36px] font-bold tracking-[-0.015em]",
   heading: "text-[22px] leading-7 font-bold",
+  /** Heading at the top of a panel. */
+  panel: "text-[17px] leading-6 font-bold",
   body: "text-[17px] leading-[25px]",
   label: "text-base leading-[22px]",
   caption: "text-sm leading-5",

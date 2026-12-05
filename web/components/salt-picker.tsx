@@ -15,7 +15,7 @@ export function SaltPicker({ value, onChange }: Props) {
   const chosen = value ? saltProfile(value) : null;
   return (
     <div className="surface flex flex-col gap-2 px-4 pt-3.5 pb-4">
-      <label htmlFor="salt" className="text-[17px] leading-6 font-bold">
+      <label htmlFor="salt" className={TYPE.panel}>
         Which salt did you spread?
       </label>
       <div className="relative">
