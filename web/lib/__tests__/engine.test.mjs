@@ -237,3 +237,13 @@ test('gives up when there is no clear sheet', () => {
   const tri = [{ x: 40, y: 200 }, { x: 160, y: 30 }, { x: 160, y: 30 }, { x: 280, y: 200 }];
   assert.equal(detectDarkSheet(sheetScene(tri)), null, 'a dark triangle');
 });
+
+// ---------- The real tray test ----------
+test('the ICESHIELD tray test: each weighed photo is predicted from the other three within 15%', () => {
+  // Measured from the four real photos through the app's steps, corners 3% inside the 55.8 by 35.5 cm sheet.
+  const regionM2 = 0.558 * 0.355;
+  const samples = [[4, 0.0146], [8, 0.0313], [15, 0.0489], [25, 0.0896]].map(([grams, coverage]) => ({ grams, regionM2, areaLoad: -Math.log(1 - coverage), volumeLoad: 0 }));
+  const fit = fitCalibration(samples, 'area');
+  assert.ok(Math.abs(fit.k - 1372) < 15, 'k ' + fit.k);
+  for (const e of fit.errors) assert.ok(Math.abs(e) < 0.15, 'error ' + e);
+});
