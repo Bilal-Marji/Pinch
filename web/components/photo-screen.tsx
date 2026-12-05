@@ -145,10 +145,20 @@ export function PhotoScreen() {
         step={{ n: 1, label: "Photo" }}
         actions={
           <>
-            <Button className={PRIMARY_BUTTON} onClick={() => cameraRef.current?.click()}>
+            {!saltId && (
+              <p className={cn(TYPE.caption, "px-2 pt-1 text-center text-muted-foreground")}>
+                Pick which salt you spread first.
+              </p>
+            )}
+            <Button className={PRIMARY_BUTTON} disabled={!saltId} onClick={() => cameraRef.current?.click()}>
               Take photo
             </Button>
-            <Button variant="link" className={SECONDARY_BUTTON} onClick={() => uploadRef.current?.click()}>
+            <Button
+              variant="link"
+              className={SECONDARY_BUTTON}
+              disabled={!saltId}
+              onClick={() => uploadRef.current?.click()}
+            >
               Choose a photo instead
             </Button>
           </>

@@ -28,6 +28,22 @@ export type SaltProfile = {
   maxChroma: number;
   /** Brightness step above the pavement that counts as salt. Tuned in the tray test. */
   sensitivity: number;
+  /**
+   * False when the 58 and 90 g/m2 marks (from a study of rock salt) don't apply to this
+   * compound. The Result screen then says the verdict is only a rough guide.
+   */
+  rockSaltBenchmark?: boolean;
+};
+
+// Used for every salt that hasn't had its own tray test: the ICESHIELD calibration (a
+// rock-salt product), with a wider error. Grain size, shape and density differ between
+// products, so these readings are labelled as estimates on screen.
+const TYPICAL: Pick<SaltProfile, "calibrated" | "calibration" | "minPieces" | "maxChroma" | "sensitivity"> = {
+  calibrated: false,
+  calibration: { model: "area", k: 1372, relError: 0.4, samples: 0, salt: "typical value from the ICESHIELD tray test", date: "2026-12-05" },
+  minPieces: 5,
+  maxChroma: 70,
+  sensitivity: 40,
 };
 
 // To add a salt: run the tray test with it, then paste the calibration it prints here
@@ -39,7 +55,7 @@ export const SALTS: SaltProfile[] = [
     id: "iceshield",
     name: "ICESHIELD Premium ice melter",
     // Tillsonbrands safety data sheet (2017): "Other Identifiers: Sodium Chloride, Rock Salt".
-    description: "Rock salt with calcium magnesium acetate added",
+    description: "Sodium chloride with calcium magnesium acetate added",
     listedRate: {
       // 44 lb is 19,958 g and 10,000 sq ft is 929 m2: 21.5 g/m2. The maker publishes no rate.
       gramsPerM2: 21.5,
@@ -58,16 +74,12 @@ export const SALTS: SaltProfile[] = [
     maxChroma: 70,
     sensitivity: 40,
   },
-  {
-    id: "plain-rock-salt",
-    name: "Plain rock salt",
-    description: "Not measured yet: it needs its own tray test",
-    calibrated: false,
-    calibration: { model: "area", k: 6500, relError: 0.3, samples: 0, salt: "plain rock salt (estimate, not yet calibrated)", date: "2026-12-05" },
-    minPieces: 5,
-    maxChroma: 70,
-    sensitivity: 40,
-  },
+  { id: "sodium-chloride", name: "Sodium chloride (rock salt)", description: "Plain rock salt", ...TYPICAL },
+  { id: "calcium-chloride", name: "Calcium chloride", description: "Pellets or flakes", rockSaltBenchmark: false, ...TYPICAL },
+  { id: "magnesium-chloride", name: "Magnesium chloride", description: "Flakes or pellets", rockSaltBenchmark: false, ...TYPICAL },
+  { id: "potassium-chloride", name: "Potassium chloride", description: "Often sold as pet or plant safe", rockSaltBenchmark: false, ...TYPICAL },
+  { id: "cma", name: "Calcium magnesium acetate (CMA)", description: "Chloride free", rockSaltBenchmark: false, ...TYPICAL },
+  { id: "other", name: "Other or not sure", description: "We assume a typical rock salt", ...TYPICAL },
 ];
 
 export const DEFAULT_SALT_ID = "iceshield";
