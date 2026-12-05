@@ -230,8 +230,11 @@ test('corners are pulled inward so they sit on the dark sheet', () => {
 
 test('gives up when there is no clear sheet', () => {
   const none = [{ x: 0, y: 0 }, { x: 0, y: 0 }, { x: 0, y: 0 }, { x: 0, y: 0 }];
-  assert.equal(detectDarkSheet(sheetScene(none, { specks: 0 })), null, 'plain light table');
-  assert.equal(detectDarkSheet(sheetScene(none, { bg: 45, specks: 200 })), null, 'all dark pavement with salt');
+  // With no real corners the helper paints every pixel in the sheet colour, so set it light here.
+  assert.equal(detectDarkSheet(sheetScene(none, { specks: 0, sheet: 185 })), null, 'plain light table');
+  const filled = detectDarkSheet(sheetScene(none, { bg: 45, specks: 200 }));
+  assert.ok(filled, 'a photo filled by the dark sheet should get corners just inside its edges');
+  assert.ok(filled[0].x > 5 && filled[0].x < 15 && filled[2].x > 305 && filled[2].y > 225, JSON.stringify(filled));
   const tiny = [{ x: 150, y: 110 }, { x: 170, y: 110 }, { x: 170, y: 130 }, { x: 150, y: 130 }];
   assert.equal(detectDarkSheet(sheetScene(tiny)), null, 'a small dark object');
   const tri = [{ x: 40, y: 200 }, { x: 160, y: 30 }, { x: 160, y: 30 }, { x: 280, y: 200 }];

@@ -76,6 +76,16 @@ export function detectDarkSheet(img: Rgba, inset = 0.03): Quad | null {
   for (let v = 0; v < 256; v++) {
     if (v <= level) { darkSum += v * hist[v]; darkN += hist[v]; } else { lightSum += v * hist[v]; lightN += hist[v]; }
   }
+  // The whole photo is dark with only small bright specks: the sheet fills the frame
+  // (or the photo was cropped to it), so the corners go just inside the photo's edges.
+  const median = (() => { let acc = 0; for (let v = 0; v < 256; v++) { acc += hist[v]; if (acc >= n / 2) return v; } return 255; })();
+  let nearMedian = 0;
+  for (let v = Math.max(0, median - 45); v <= Math.min(255, median + 45); v++) nearMedian += hist[v];
+  if (median < 140 && nearMedian > 0.85 * n) {
+    const dx = w * inset, dy = h * inset;
+    return [{ x: dx, y: dy }, { x: w - dx, y: dy }, { x: w - dx, y: h - dy }, { x: dx, y: h - dy }];
+  }
+
   // No clear dark-on-light scene: nothing to find.
   if (darkN === 0 || lightN === 0 || lightSum / lightN - darkSum / darkN < 40) return null;
 
@@ -100,8 +110,8 @@ export function detectDarkSheet(img: Rgba, inset = 0.03): Quad | null {
     }
     if (area > bestArea) { bestArea = area; bestId = id; }
   }
-  // Too small to be the sheet, or it fills the whole photo (then there are no edges to find).
-  if (bestArea < 0.08 * n || bestArea > 0.97 * n) return null;
+  // Too small to be the sheet.
+  if (bestArea < 0.08 * n) return null;
 
   // Outline: the leftmost and rightmost pixel of the area on every row.
   const outline: Point[] = [];
