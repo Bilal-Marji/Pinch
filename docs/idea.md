@@ -43,7 +43,7 @@ The 58 g/m² mark is the rate the Ontario study suggests for a moderate winter e
 | Estimator | Share of the reference area covered by salt, calibrated against weighed samples. Not grain counting, because grains overlap at high amounts. The calibration only holds for the kind of salt we calibrated with. |
 | Where the estimate runs | The measurement runs in the browser on the full photo. Only a reduced copy (longest side 1024px, location data removed) goes to Claude for the usability check. We store nothing. Do not say the photo never leaves the phone. |
 | AI provider | Claude API (Moeen's credit). This overrides "Gemini or OpenAI" in CLAUDE.md. |
-| Workshop we implement | EMKAL (owning your data): measurement on the device, location data stripped before upload, no accounts, nothing stored by us. Risk: the workshop is at 3:30, after the 3:15 freeze. We build these before the freeze, then check after the workshop that our claim matches what it taught. Only wording changes after that. |
+| Workshop we implement | EMKAL. The workshop was about cloud vendor lock-in, outages, privacy and subscriptions, and open source and self-hosting as the way to keep control. Our claim: Pinch is built on open source and open data (see "EMKAL workshop" below). We stay on Claude's API; it's the one paid cloud service and the app still measures without it. No code changes for this, only the README, Devpost and pitch wording. |
 | Reference object | Half a sheet of black construction paper, 55.8 by 35.5 cm (`REFERENCE` in `web/lib/calibration.ts`). The app can find the dark sheet and place the corners for the user (`suggestCorners`, #15); the user adjusts them. |
 | Salt types | Each salt has its own calibration profile (`SALTS` in `web/lib/calibration.ts`). Default: ICESHIELD Premium ice melter, the demo salt. Only offer a salt once its `calibrated` is true. |
 | Live weather | Owned and written by Bilal (see "Live weather" below). Forecast shown as context only; no change to the 58 and 90 marks without a sourced number. |
@@ -186,6 +186,42 @@ Bilal writes this feature. Moeen and Nathan don't create or edit its files; Nath
 
 - `summary`, in priority order: freezing rain; snow (cm); rain then freezing; rain above freezing (salt may wash away); dry and freezing (salt only helps on existing ice); dry and above freezing (salt may not be needed yet). `coldNote` is set below -10°C, using the Town of Oakville's checked fact. 400 for missing or invalid `lat`/`lng`, 502 if the forecast fails.
 - Credited on screen ("Forecast: Open-Meteo") and on Sources ("Weather data by Open-Meteo.com (CC BY 4.0)").
+
+## EMKAL workshop (for the README, Devpost and pitch)
+
+Moeen puts this in the README and the Devpost write-up. Paste-ready README section:
+
+```markdown
+## Workshop: EMKAL (owning your software and data)
+
+The EMKAL workshop showed how cloud services bring vendor lock-in, outages and
+privacy risks, and how open source and open data give that control back. Pinch
+is built on open tools and open data wherever it can be:
+
+- **Maps:** OpenStreetMap data (ODbL) drawn with Leaflet (BSD-2-Clause),
+  instead of a paid map service.
+- **Weather:** Open-Meteo, an open-source forecast service with open data
+  (CC BY 4.0), instead of a paid weather API.
+- **Local data:** Town of Oakville open data (26,071 catch basins) and
+  Conservation Halton's public watershed areas, bundled into the app so it
+  doesn't depend on anyone's server on the day.
+- **App:** Next.js (MIT), shadcn/ui and three.js (MIT).
+
+What that gives a school or town using Pinch:
+- **No subscriptions** for maps, weather or data.
+- **Keeps working when services fail:** if the forecast is down, the weather
+  line just hides; the map data is built in; the salt measurement runs on the
+  phone itself.
+- **Privacy:** the photo is measured on the phone, location data is stripped
+  before the one reduced copy is checked, and nothing is stored.
+
+The one paid cloud service is Anthropic's Claude API, which checks whether a
+photo is usable. Pinch still measures and gives a verdict without it.
+```
+
+- **Pitch line:** "For the EMKAL workshop: Pinch runs on open source and open data, OpenStreetMap for maps, Open-Meteo for weather, the Town's open data, so there's no subscription, and it keeps working if a service goes down."
+- Licence names above are the ones we checked. Don't name react-leaflet as open source: it doesn't use a standard open-source licence.
+- Don't say the location is never saved: `/api/nearby` sends it in the URL, and Vercel's request logs keep URLs for a while. "We don't keep it in any database" is accurate.
 
 ## What's next (pitch only, not built)
 
