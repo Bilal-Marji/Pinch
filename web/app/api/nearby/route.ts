@@ -2,7 +2,7 @@ import type { NextRequest } from "next/server";
 import type { NearbyResponse } from "@/lib/types";
 
 // Stub: returns the example from docs/idea.md so the UI can be built now.
-// Moeen replaces this with Town of Oakville open data queries.
+// Moeen replaces this with the bundled catch basin and watershed data in lib/data/.
 export async function GET(request: NextRequest) {
   const params = request.nextUrl.searchParams;
   const lat = Number(params.get("lat") ?? NaN);
@@ -13,12 +13,9 @@ export async function GET(request: NextRequest) {
   }
 
   const response: NearbyResponse = {
-    catchBasin: { id: "CB-12345", lat: 43.4501, lng: -79.6803, distanceM: 38 },
+    catchBasin: { lat: 43.4501, lng: -79.6803, distanceM: 38 },
     creek: {
       name: "Sixteen Mile Creek",
-      lat: 43.452,
-      lng: -79.69,
-      distanceM: 410,
       chlorideNote:
         "Conservation Halton lists Sixteen Mile Creek at Speers Rd as over the chloride guideline.",
       source:
