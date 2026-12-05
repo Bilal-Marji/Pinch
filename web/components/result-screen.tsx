@@ -204,6 +204,12 @@ export function ResultScreen() {
             Estimate only: this salt hasn&apos;t had its own tray test yet, so the real amount could be quite different.
           </p>
         )}
+        {m.rockSaltBenchmark === false && (
+          <p className={cn(TYPE.caption, "text-muted-foreground")}>
+            The 58 and 90 marks come from a study of rock salt. Rates for this salt are different, so treat the
+            verdict as a rough guide.
+          </p>
+        )}
       </div>
 
       <VerdictBadge

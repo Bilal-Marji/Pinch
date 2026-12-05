@@ -10,10 +10,16 @@ import { cn } from "@/lib/utils";
 import { RATE_SOURCE, STORM_RATE_G_PER_M2 } from "@/lib/verdict";
 import { PRIMARY_BUTTON, Screen, TYPE } from "./screen";
 
-/** 1160 g -> "1.2 kg", 580 g -> "580 g". */
-function amount(grams: number): string {
-  return grams >= 1000 ? `${short(grams / 1000)} kg` : `${whole(grams)} g`;
+/** 1160 g -> "1.2" and "kg", 580 g -> "580" and "g". Tonnes above 1,000 kg. */
+function figure(grams: number): string {
+  if (grams >= 1_000_000) return short(grams / 1_000_000);
+  return grams >= 1000 ? short(grams / 1000) : whole(grams);
 }
+function unit(grams: number): string {
+  if (grams >= 1_000_000) return "tonnes";
+  return grams >= 1000 ? "kg" : "g";
+}
+const amount = (grams: number) => `${figure(grams)} ${unit(grams)}`;
 
 const toMetres = (text: string) => {
   const n = Number(text.replace(",", "."));
@@ -70,12 +76,10 @@ export function PlanScreen() {
       </div>
 
       {area > 0 ? (
-        <section aria-label="The amount" aria-live="polite" className="surface flex flex-col gap-3 p-5">
-          <p className="flex items-baseline gap-2.5">
-            <span className="text-[56px] leading-[56px] font-bold tabular-nums tracking-[-0.03em]">
-              {amount(storm)}
-            </span>
-            <span className={cn(TYPE.label, "text-muted-foreground")}>at most</span>
+        <section aria-label="The amount" aria-live="polite" className="surface flex flex-col gap-3 p-5 pt-6">
+          <p className="flex flex-wrap items-baseline gap-x-2.5">
+            <span className={TYPE.figure}>{figure(storm)}</span>
+            <span className="text-[22px] leading-7 text-muted-foreground">{unit(storm)} at most</span>
           </p>
           <p className={TYPE.body}>
             That covers {short(area)} m² at {STORM_RATE_G_PER_M2} g per m², the rate an Ontario study suggests for

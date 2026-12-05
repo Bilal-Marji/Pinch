@@ -1,59 +1,60 @@
 "use client";
 
-import { Check } from "lucide-react";
-import { SALTS } from "@/lib/calibration";
+import { ChevronDown, TriangleAlert } from "lucide-react";
+import { SALTS, saltProfile } from "@/lib/calibration";
 import { cn } from "@/lib/utils";
 import { TYPE } from "./screen";
-
-// Measured salts first, so the default sits at the top.
-const OPTIONS = [...SALTS].sort((a, b) => Number(b.calibrated) - Number(a.calibrated));
 
 type Props = { value: string; onChange: (id: string) => void };
 
 /**
- * "Which salt did you spread?" Each salt has its own calibration, so this changes the grams.
- * iOS-style list: rows divided by hairlines, a blue checkmark on the chosen salt.
- * Real radio inputs underneath, so keyboard and screen readers work as usual.
+ * "Which salt did you spread?" as a dropdown. Each salt has its own calibration, so this
+ * changes the grams. Starts on "Pick an option": the photo buttons stay off until a salt is chosen.
  */
 export function SaltPicker({ value, onChange }: Props) {
+  const chosen = value ? saltProfile(value) : null;
   return (
-    <fieldset className="surface flex flex-col px-4 pt-3.5 pb-1">
-      <legend className="sr-only">Which salt did you spread?</legend>
-      <p aria-hidden className="pb-1 text-[17px] leading-6 font-bold">
+    <div className="surface flex flex-col gap-2 px-4 pt-3.5 pb-4">
+      <label htmlFor="salt" className="text-[17px] leading-6 font-bold">
         Which salt did you spread?
-      </p>
-      <div className="flex flex-col divide-y divide-border">
-        {OPTIONS.map((salt) => {
-          const selected = value === salt.id;
-          return (
-            <label
-              key={salt.id}
-              className="group flex min-h-14 cursor-pointer items-center gap-3 py-3 has-[:focus-visible]:rounded-[10px] has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-[rgb(0_113_227/0.5)]"
-            >
-              <input
-                type="radio"
-                name="salt"
-                value={salt.id}
-                checked={selected}
-                onChange={() => onChange(salt.id)}
-                className="sr-only"
-              />
-              <span className="flex flex-1 flex-col">
-                <span className={TYPE.body}>{salt.name}</span>
-                <span className={cn(TYPE.caption, salt.calibrated ? "text-muted-foreground" : "text-amber-text")}>
-                  {salt.calibrated
-                    ? `${salt.description}. Measured in our tray test.`
-                    : "Estimate only: it hasn't had its own tray test yet."}
-                </span>
-              </span>
-              <Check
-                aria-hidden
-                className={cn("size-5 shrink-0 text-link transition-opacity", selected ? "opacity-100" : "opacity-0")}
-              />
-            </label>
-          );
-        })}
+      </label>
+      <div className="relative">
+        <select
+          id="salt"
+          value={value}
+          onChange={(e) => onChange(e.target.value)}
+          className={cn(
+            TYPE.body,
+            "h-12 w-full cursor-pointer appearance-none rounded-[14px] border border-border bg-background/70 pr-10 pl-3.5",
+            "outline-none focus-visible:outline-3 focus-visible:outline-[rgb(0_113_227/0.5)]",
+            !value && "text-muted-foreground",
+          )}
+        >
+          <option value="" disabled>
+            Pick an option
+          </option>
+          {SALTS.map((salt) => (
+            <option key={salt.id} value={salt.id}>
+              {salt.name}
+            </option>
+          ))}
+        </select>
+        <ChevronDown
+          aria-hidden
+          className="pointer-events-none absolute top-1/2 right-3.5 size-5 -translate-y-1/2 text-muted-foreground"
+        />
       </div>
-    </fieldset>
+      {chosen &&
+        (chosen.calibrated ? (
+          <p className={cn(TYPE.caption, "text-muted-foreground")}>
+            {chosen.description}. Measured in our tray test.
+          </p>
+        ) : (
+          <p className={cn(TYPE.caption, "flex items-start gap-1.5 text-amber-text")}>
+            <TriangleAlert className="mt-0.5 size-4 shrink-0" aria-hidden />
+            {chosen.description}. Estimate only: it uses a typical value, not its own tray test.
+          </p>
+        ))}
+    </div>
   );
 }

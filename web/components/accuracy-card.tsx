@@ -8,8 +8,8 @@ export function AccuracyCard() {
   if (tested.length === 0) return null;
   return (
     <section id="accuracy" aria-label="How accurate is it" className="surface flex flex-col gap-3 p-5">
-      <h2 className={TYPE.heading}>How accurate is it?</h2>
-      <p className={TYPE.label}>
+      <h2 className="text-[22px] leading-7">How accurate is it?</h2>
+      <p className={TYPE.body}>
         We weighed salt on a kitchen scale, spread it on the sheet and photographed it. Each amount below was
         measured by the app after calibrating it on the other photos only.
       </p>
