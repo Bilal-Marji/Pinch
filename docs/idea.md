@@ -167,7 +167,31 @@ Bilal writes this feature. Moeen and Nathan don't create or edit its files; Nath
 - **What it does:** `GET /api/weather?lat=..&lng=..` returns the next 12 hours for the user's spot from a free forecast service with no key (Open-Meteo or Environment Canada open data): lowest temperature, snow, rain, and whether freezing rain is expected, plus a short plain sentence and the source.
 - **On screen:** one line on the Result screen, for example "Freezing rain expected tonight in Oakville" or "No snow or ice in the next 12 hours, so this salt may not be needed yet." Credit the forecast source on screen and on Sources.
 - **Rules:** context only. It never changes the 58 and 90 marks or suggests a different rate unless that number comes from a source we have checked and added below. If the forecast call fails, the Result screen shows no weather line; nothing else breaks.
-- The exact response shape is Bilal's call and goes here once the route exists.
+- **Built:** `web/app/api/weather/route.ts` calls `getWeather` in `web/lib/weather.ts` (Open-Meteo, 12 hours, cached 15 minutes per spot with `use cache` and `cacheLife`, 5 s timeout). `web/lib/weather-summary.ts` writes the sentence and is tested in `web/lib/__tests__/weather.test.mjs`. `web/components/weather-line.tsx` shows it in the Result panel under the advice, for Oakville (the Result screen has no location yet), and shows nothing if the call fails.
+- **Response** (`WeatherResponse` in `web/lib/types.ts`):
+
+```json
+{
+  "hours": 12,
+  "minTempC": 4.2,
+  "maxTempC": 6.7,
+  "snowCm": 0,
+  "rainMm": 0,
+  "freezingRain": false,
+  "summary": "No snow, rain or freezing is forecast, so this salt may not be needed yet.",
+  "coldNote": null,
+  "source": { "name": "Open-Meteo", "href": "https://open-meteo.com/" }
+}
+```
+
+- `summary`, in priority order: freezing rain; snow (cm); rain then freezing; rain above freezing (salt may wash away); dry and freezing (salt only helps on existing ice); dry and above freezing (salt may not be needed yet). `coldNote` is set below -10°C, using the Town of Oakville's checked fact. 400 for missing or invalid `lat`/`lng`, 502 if the forecast fails.
+- Credited on screen ("Forecast: Open-Meteo") and on Sources ("Weather data by Open-Meteo.com (CC BY 4.0)").
+
+## What's next (pitch only, not built)
+
+- **Phone depth sensing instead of the paper square.** A phone's AR (ARKit with LiDAR on iPhone, ARCore on Android) gives real-world scale and the ground plane, so no reference square is needed and angled photos are handled from the camera's own tilt. AR can't see individual grains (the depth map is centimetre-scale), so the photo still does the counting. On the web only Android Chrome supports this (WebXR); on iPhone it needs a native app.
+- **Grain size times density.** With real scale, measure each grain in millimetres and convert to grams with the chosen compound's density, so each compound gets a physics-based estimate, not a borrowed calibration. A tray test is still needed once to tune the grain shape.
+- **Light surfaces and sidewalks:** a small dark sample mat, then telling grains apart by shape.
 
 ## Who owns what
 
