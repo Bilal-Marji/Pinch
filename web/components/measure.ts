@@ -1,5 +1,6 @@
 import type { CapturedPhoto } from "./photo-store";
 import { analyzePhoto } from "@/lib/analyze-photo";
+import { saltProfile } from "@/lib/calibration";
 import type { Verdict } from "@/lib/types";
 
 /** What the Result screen needs from the estimator. */
@@ -23,6 +24,8 @@ export type SaltMeasurement = {
   calibrated?: boolean;
   /** Name of the salt the reading was worked out for. */
   saltName?: string;
+  /** False when the 58 and 90 g/m² marks (a rock-salt study) don't apply to this salt. */
+  rockSaltBenchmark?: boolean;
 };
 
 /**
@@ -43,6 +46,7 @@ export async function measurePhoto(photo: CapturedPhoto): Promise<SaltMeasuremen
     overlayImage: a.overlayImage,
     calibrated: a.calibrated,
     saltName: a.salt.name,
+    rockSaltBenchmark: saltProfile(photo.saltId).rockSaltBenchmark !== false,
   };
 }
 
