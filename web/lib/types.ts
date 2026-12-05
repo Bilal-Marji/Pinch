@@ -42,3 +42,21 @@ export type NearbyResponse = {
   /** Null outside the mapped area */
   creek: Creek | null;
 };
+
+/** GET /api/weather: the next hours of forecast for a spot, as context for the reading. */
+export type WeatherResponse = {
+  /** How many hours the summary covers (12). */
+  hours: number;
+  minTempC: number;
+  maxTempC: number;
+  snowCm: number;
+  /** Rain and showers together. */
+  rainMm: number;
+  /** Freezing rain or freezing drizzle in any hour. */
+  freezingRain: boolean;
+  /** One plain sentence about whether ice or snow is coming. Never suggests a salt rate. */
+  summary: string;
+  /** The Town of Oakville's note when it gets colder than -10°C, otherwise null. */
+  coldNote: string | null;
+  source: { name: string; href: string };
+};

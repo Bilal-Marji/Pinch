@@ -69,6 +69,11 @@ const SOURCES: { fact: string; source: string; href: string }[] = [
     source: "© OpenStreetMap contributors",
     href: "https://www.openstreetmap.org/copyright",
   },
+  {
+    fact: "The 12-hour forecast on the Result screen.",
+    source: "Weather data by Open-Meteo.com (CC BY 4.0)",
+    href: "https://open-meteo.com/",
+  },
 ];
 
 // Screen 5: Sources (DESIGN.md, Screens).
