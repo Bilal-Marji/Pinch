@@ -1,14 +1,11 @@
-import type { Metadata } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
+import type { Metadata, Viewport } from "next";
+import { Atkinson_Hyperlegible } from "next/font/google";
 import "./globals.css";
 
-const geistSans = Geist({
-  variable: "--font-geist-sans",
-  subsets: ["latin"],
-});
-
-const geistMono = Geist_Mono({
-  variable: "--font-geist-mono",
+// One family only (DESIGN.md, Type).
+const atkinson = Atkinson_Hyperlegible({
+  variable: "--font-sans",
+  weight: ["400", "700"],
   subsets: ["latin"],
 });
 
@@ -17,13 +14,20 @@ export const metadata: Metadata = {
   description: "Salt smarter for greener communities.",
 };
 
+export const viewport: Viewport = {
+  themeColor: "#F7F6F2",
+  viewportFit: "cover",
+};
+
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html
-      lang="en"
-      className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
-    >
-      <body className="min-h-full flex flex-col">{children}</body>
+    <html lang="en" className={`${atkinson.variable} h-full antialiased`}>
+      <body className="min-h-full flex flex-col">
+        {/* Phone-width column, centred on larger screens (DESIGN.md, Format). */}
+        <div className="mx-auto flex w-full max-w-[440px] flex-1 flex-col">
+          {children}
+        </div>
+      </body>
     </html>
   );
 }

@@ -139,6 +139,8 @@ Output (JSON):
 - Town of Oakville catch basins (26,071 in service) and Conservation Halton watershed areas: https://maps.oakville.ca/oakgis/rest/services
 - Iroquois Ridge High School is inside the Sixteen Mile Creek watershed area (checked against the bundled data).
 
+To confirm before it goes on screen: "1 g of road salt is enough to take about 5 litres of water to the chloride limit". Our calculation: 1 g of NaCl holds about 607 mg of chloride, and 607 / 120 mg/L is about 5 L, using the CCME long-term guideline for aquatic life (120 mg/L): https://ccme.ca/en/res/chloride-en-canadian-water-quality-guidelines-for-the-protection-of-aquatic-life.pdf. Someone must open the PDF and confirm the 120 mg/L figure, then label it on screen as our calculation.
+
 Pitch only, never on screen: we searched and could not find an app or paper that estimates salt amount from a photo. Say "we couldn't find one", not "none exists".
 
 Do not state as fact: chloride mg/L per creek, how salt contracts are billed, how much salt the Town of Oakville uses, any price or savings figure other than the ones sourced above.
