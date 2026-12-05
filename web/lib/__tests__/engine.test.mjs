@@ -250,3 +250,25 @@ test('the ICESHIELD tray test: each weighed photo is predicted from the other th
   assert.ok(Math.abs(fit.k - 1372) < 15, 'k ' + fit.k);
   for (const e of fit.errors) assert.ok(Math.abs(e) < 0.15, 'error ' + e);
 });
+
+// ---------- What a reading adds up to ----------
+import { impactFor, stormAmountGrams, LITRES_PER_GRAM, roughly, short, whole } from '../impact.ts';
+
+test('impact figures follow from the sourced numbers', () => {
+  assert.ok(Math.abs(LITRES_PER_GRAM - 5.06) < 0.01);
+  const sheet = 0.558 * 0.355;
+  const at = impactFor(69, sheet, 58);
+  assert.ok(Math.abs(at.stormGramsOnSheet - 11.5) < 0.1);
+  assert.ok(Math.abs(at.overGramsOnSheet - 2.18) < 0.02);
+  assert.ok(Math.abs(at.litresOnSheet - 11.0) < 0.2);
+  assert.ok(Math.abs(at.seasonExtraTonnes - 7.7) < 0.01);
+  assert.equal(Math.round(at.seasonCostLow), 770);
+  assert.equal(Math.round(at.seasonCostHigh), 3080);
+  const under = impactFor(40, sheet, 58);
+  assert.equal(under.overGramsPerM2, 0); assert.equal(under.litresOnSheet, 0); assert.equal(under.seasonCostHigh, 0);
+  // The study's own example: 15 ha at 87 against 58 g/m2 over 70 applications is 304 tonnes.
+  assert.ok(Math.abs((87 - 58) * 150000 * 70 / 1e6 - 304.5) < 0.1);
+  assert.equal(stormAmountGrams(20, 58), 1160);
+  assert.equal(roughly(761), '760'); assert.equal(roughly(3046), '3,000'); assert.equal(roughly(0), '0');
+  assert.equal(short(7.74), '7.7'); assert.equal(short(31.4), '31'); assert.equal(whole(3080), '3,080');
+});

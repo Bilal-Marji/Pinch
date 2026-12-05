@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { AccuracyCard } from "@/components/accuracy-card";
 import { Screen, TYPE } from "@/components/screen";
 import { cn } from "@/lib/utils";
 
@@ -73,6 +74,7 @@ export default function SourcesPage() {
         Every fact in the app comes from one of these. We measure on your phone
         and store nothing.
       </p>
+      <AccuracyCard />
       <ul className="surface mb-8 flex flex-col divide-y divide-border px-4">
         {SOURCES.map((s) => (
           <li key={s.fact} className="flex flex-col gap-1 py-3.5">

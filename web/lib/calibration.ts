@@ -22,6 +22,11 @@ export type SaltProfile = {
   maxChroma: number;
   /** Brightness step above the pavement that counts as salt. Tuned in the tray test. */
   sensitivity: number;
+  /**
+   * The tray test behind the calibration: each weighed amount, and what the app measured for
+   * it when calibrated on the other photos only. Shown to the user as the accuracy check.
+   */
+  trayTest?: { date: string; rows: { weighedG: number; measuredG: number }[] };
 };
 
 // To add a salt: run the tray test with it, then paste the calibration it prints here
@@ -48,6 +53,15 @@ export const SALTS: SaltProfile[] = [
     // 1430 at 2% inside, 1372 at 3%, 1264 at 5%. Mark the whole sheet.
     calibrated: true,
     calibration: { model: "area", k: 1372, relError: 0.11, samples: 4, salt: "ICESHIELD Premium ice melter", date: "2026-12-05" },
+    trayTest: {
+      date: "2026-12-05",
+      rows: [
+        { weighedG: 4, measuredG: 4.0 },
+        { weighedG: 8, measuredG: 8.7 },
+        { weighedG: 15, measuredG: 13.3 },
+        { weighedG: 25, measuredG: 26.7 },
+      ],
+    },
     minPieces: 5,
     maxChroma: 70,
     sensitivity: 40,
