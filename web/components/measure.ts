@@ -21,6 +21,8 @@ export type SaltMeasurement = {
   overlayImage?: string;
   /** False until the tray test numbers are in lib/calibration.ts. */
   calibrated?: boolean;
+  /** Name of the salt the reading was worked out for. */
+  saltName?: string;
 };
 
 /**
@@ -28,7 +30,7 @@ export type SaltMeasurement = {
  * Throws with a plain message when the corners are crossed or the photo can't be read.
  */
 export async function measurePhoto(photo: CapturedPhoto): Promise<SaltMeasurement> {
-  const a = await analyzePhoto({ url: photo.url, corners: photo.corners });
+  const a = await analyzePhoto({ url: photo.url, corners: photo.corners, saltId: photo.saltId });
   return {
     gramsPerM2: a.gramsPerM2,
     // Fewer than five grains is "no salt", whatever the pixel count says.
@@ -40,6 +42,7 @@ export async function measurePhoto(photo: CapturedPhoto): Promise<SaltMeasuremen
     notes: a.notes.map((n) => n.text),
     overlayImage: a.overlayImage,
     calibrated: a.calibrated,
+    saltName: a.salt.name,
   };
 }
 

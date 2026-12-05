@@ -1,15 +1,16 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Camera, Check, Crosshair, ScanSearch, Sun } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { suggestCorners } from "@/lib/suggest-corners";
 import { cn } from "@/lib/utils";
 import { PRIMARY_BUTTON, SECONDARY_BUTTON, Screen, TYPE } from "./screen";
 import { CornerEditor, defaultCorners } from "./corner-editor";
-import { clearCapturedPhoto, setCapturedPhoto, type Corners } from "./photo-store";
+import { clearCapturedPhoto, getSaltChoice, setCapturedPhoto, setSaltChoice, type Corners } from "./photo-store";
 import { PhotoGuide } from "./photo-guide";
+import { SaltPicker } from "./salt-picker";
 import { loadSmall, quickCheck, type QuickCheck, type SmallImage } from "./salt-check";
 
 const TIPS = [
@@ -39,6 +40,27 @@ export function PhotoScreen() {
   const [error, setError] = useState<string | null>(null);
   const [small, setSmall] = useState<SmallImage | null>(null);
   const [check, setCheck] = useState<QuickCheck | "idle">("idle");
+  const [saltId, setSaltId] = useState(getSaltChoice);
+
+  function chooseSalt(id: string) {
+    setSaltId(id);
+    setSaltChoice(id);
+  }
+
+  // Next.js keeps this screen's state when it's hidden (cacheComponents). Once a photo has
+  // gone to the Result screen, start fresh next time: Retake and Check again open a new photo.
+  const handedOver = useRef(false);
+  useLayoutEffect(() => {
+    return () => {
+      if (!handedOver.current) return;
+      handedOver.current = false;
+      setPhoto(null);
+      setCorners(null);
+      setSmall(null);
+      setCheck("idle");
+      setError(null);
+    };
+  }, []);
 
   // Draw a small copy of the photo once, for the live salt check.
   useEffect(() => {
@@ -97,7 +119,8 @@ export function PhotoScreen() {
 
   function confirm() {
     if (!photo || !corners) return;
-    setCapturedPhoto({ ...photo, corners });
+    setCapturedPhoto({ ...photo, corners, saltId });
+    handedOver.current = true;
     router.push("/result");
   }
 
@@ -133,6 +156,7 @@ export function PhotoScreen() {
       >
         {inputs}
         <h1 className={TYPE.title}>Take a photo</h1>
+        <SaltPicker value={saltId} onChange={chooseSalt} />
         <section aria-label="How to take the photo" className="surface flex flex-col gap-3 p-3 pb-4">
           <PhotoGuide />
           <ul className="flex flex-col gap-2.5 px-1.5">
